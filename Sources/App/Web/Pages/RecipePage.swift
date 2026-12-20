@@ -44,7 +44,8 @@ struct RecipePage: HTML {
     var body: some HTML {
         PageLayout(title: recipe.title, nav: nav, texts: texts) {
             if justSaved {
-                p(.class("notice"), .custom(name: "role", value: "status")) { "✓ \(texts.recipeSaved)" }
+                // Floats over the page and fades out, so the image stays at the top.
+                p(.class("toast"), .custom(name: "role", value: "status")) { "✓ \(texts.recipeSaved)" }
             }
             if let image = recipe.imageFile {
                 a(.class("recipe-hero"), .href("/images/\(image)"), .data("lightbox", value: ""),

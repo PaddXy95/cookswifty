@@ -33,6 +33,14 @@
     if (img.complete && img.naturalWidth > 0) loaded(img);
   });
 
+  // "?saved=1" only shows the confirmation once; reloading the page must not show it again.
+  if (/[?&]saved=1/.test(location.search) && window.history.replaceState) {
+    var params = new URLSearchParams(location.search);
+    params.delete("saved");
+    var query = params.toString();
+    history.replaceState(history.state, "", location.pathname + (query ? "?" + query : "") + location.hash);
+  }
+
   // Back/forward cache: a restored page must not keep the bar.
   window.addEventListener("pageshow", hide);
 })();

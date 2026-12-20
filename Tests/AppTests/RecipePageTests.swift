@@ -199,7 +199,9 @@ struct RecipePageTests {
             let headers = try await login(app, fake)
             let user = try #require(try await User.query(on: app.db).first())
             let recipe = try await seedRecipe(app, title: "Brot", by: user)
-            #expect(try await browserGet(app, "/recipes/\(try recipe.requireID())?saved=1", headers: headers).body.contains(Texts.de.recipeSaved))
+            let saved = try await browserGet(app, "/recipes/\(try recipe.requireID())?saved=1", headers: headers).body
+            #expect(saved.contains(#"<p class="toast" role="status">✓ \#(Texts.de.recipeSaved)</p>"#))
+            #expect(!saved.contains(#"class="notice""#))
             #expect(!(try await browserGet(app, "/recipes/\(try recipe.requireID())", headers: headers).body.contains(Texts.de.recipeSaved)))
         }
     }
