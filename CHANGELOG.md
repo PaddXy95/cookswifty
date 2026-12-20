@@ -4,6 +4,8 @@ All notable changes to CookSwifty are documented here. Versions follow [Semantic
 
 ## [Unreleased]
 
+## [0.1.2] – 2026-12-20
+
 ### Fixed
 - Tapping a star on a phone sets that star (a tap near the fifth star used to give one star).
 
