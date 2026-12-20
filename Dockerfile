@@ -8,9 +8,18 @@ WORKDIR /build
 # cached (GitHub Actions cache) until Package.swift/Package.resolved change, so a normal push only compiles the app.
 COPY ./Package.* ./
 RUN swift package resolve
-RUN mkdir -p Sources/App Tests/AppTests \
+# Every target needs its folder; the API targets get an empty spec, so changing openapi.yaml keeps this layer cached.
+RUN mkdir -p Sources/App Sources/CookSwiftyAPI Sources/CookSwiftyClient Tests/AppTests/Fixtures \
+        Tests/CookSwiftyClientTests \
     && echo 'print("stub")' > Sources/App/main.swift \
+    && echo '' > Sources/CookSwiftyAPI/Stub.swift \
+    && echo '' > Sources/CookSwiftyClient/Stub.swift \
+    && printf 'openapi: 3.1.0\ninfo: {title: stub, version: "0"}\npaths: {}\n' > Sources/CookSwiftyAPI/openapi.yaml \
+    && printf 'generate: [types, server]\naccessModifier: package\n' > Sources/CookSwiftyAPI/openapi-generator-config.yaml \
+    && cp Sources/CookSwiftyAPI/openapi.yaml Sources/CookSwiftyClient/openapi.yaml \
+    && printf 'generate: [types, client]\naccessModifier: public\n' > Sources/CookSwiftyClient/openapi-generator-config.yaml \
     && echo '' > Tests/AppTests/Stub.swift \
+    && echo '' > Tests/CookSwiftyClientTests/Stub.swift \
     && swift build -c release --static-swift-stdlib --product App \
     && rm -rf Sources Tests
 
