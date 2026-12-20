@@ -21,7 +21,7 @@ struct URLImportTests {
     }
 
     func pending(_ app: Application) throws -> [String] {
-        try FileManager.default.contentsOfDirectory(atPath: app.images.pendingDirectory.path)
+        (try? FileManager.default.contentsOfDirectory(atPath: app.images.pendingDirectory.path)) ?? []
     }
 
     func importURL(_ app: Application, _ url: String, headers: HTTPHeaders) async throws -> BrowserResult {

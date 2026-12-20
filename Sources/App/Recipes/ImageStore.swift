@@ -35,7 +35,7 @@ struct ImageStore: Sendable {
     /// - Parameter directory: The images folder.
     init(directory: URL) {
         self.directory = directory
-        try? FileManager.default.createDirectory(at: pendingDirectory, withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     }
 
     /// Images of a URL import that was not saved yet (`<images>/pending`), kept at most an hour.
@@ -79,7 +79,8 @@ struct ImageStore: Sendable {
     /// - Returns: The new file name.
     /// - Throws: 413, 422, file errors.
     func saveTemporary(_ data: Data, texts: Texts) throws -> String {
-        try write(data, to: pendingDirectory, texts: texts)
+        try FileManager.default.createDirectory(at: pendingDirectory, withIntermediateDirectories: true)
+        return try write(data, to: pendingDirectory, texts: texts)
     }
 
     /// Moves a pending image to the recipe images.
