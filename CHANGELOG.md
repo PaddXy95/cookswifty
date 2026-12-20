@@ -9,7 +9,9 @@ All notable changes to CookSwifty are documented here. Versions follow [Semantic
   nothing is saved until you save. Addresses in the local network are refused.
 - Import of Mealie exports (one recipe or all recipes, ZIP or JSON) and schema.org JSON files, with a summary of what
   was created, skipped, failed or not taken over. Mealie ratings become the importer's own stars, comments go to the
-  account with the same user name.
+  account with the same user name. File imports run in the background with a progress page that may be closed.
+- Loading bar when a page or action takes a moment, images that load with a placeholder, and the recipe image in
+  full screen.
 
 ## [0.1.0] – 2026-12-20
 

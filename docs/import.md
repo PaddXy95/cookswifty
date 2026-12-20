@@ -36,6 +36,12 @@ at a time. Paths that point outside the archive are ignored. The limits count th
 the archive claims): at most 5 MB per recipe JSON, 10 MB per image and 1 GB in all; an archive over 1 GB is rejected.
 A damaged or oversized entry only fails its own recipe (or image); the rest is imported.
 
+The upload shows its progress in percent; only during the upload must the page stay open. Then the import runs on
+the server and a progress page shows how many recipes are done. You may close it: the running or last import is
+linked under **Neues Rezept → Datei** (new recipe → file). Each person runs one import at a time. The progress is kept
+in memory for a day; after a restart it is gone, but the recipes created so far stay, and importing the file again
+skips them.
+
 After the import a summary lists what was **angelegt** (created, with links), **übersprungen** (skipped because it
 already exists), **fehlerhaft** (failed, with the reason) and **angelegt, aber nicht alles übernommen** (created recipes
 with a part left out, e.g. a comment without a matching account).
