@@ -69,6 +69,7 @@ func configure(_ app: Application, config: AppConfig, oidcProvider: (any OIDCPro
             app.logger.info("ADMIN_SUBJECTS: \(config.adminSubjects.count) subject(s) are always admins")
         }
         startSessionCleanup(app)
+        startPendingImageCleanup(app)
     }
 }
 
@@ -94,6 +95,21 @@ func startSessionCleanup(_ app: Application) {
                 logger.warning("Session cleanup failed: \(error)")
             }
             try? await Task.sleep(for: .seconds(86_400))
+        }
+    }
+    app.lifecycle.use(TaskCancellation(task: task))
+}
+
+/// Deletes pending URL-import images older than an hour, now and every hour while the server runs.
+/// - Parameter app: The application.
+func startPendingImageCleanup(_ app: Application) {
+    let images = app.images
+    let logger = app.logger
+    let task = Task {
+        while !Task.isCancelled {
+            let removed = images.deleteTemporary(olderThan: 3_600, now: .now)
+            if removed > 0 { logger.debug("Removed \(removed) pending images") }
+            try? await Task.sleep(for: .seconds(3_600))
         }
     }
     app.lifecycle.use(TaskCancellation(task: task))

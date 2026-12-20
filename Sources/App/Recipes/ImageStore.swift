@@ -35,8 +35,11 @@ struct ImageStore: Sendable {
     /// - Parameter directory: The images folder.
     init(directory: URL) {
         self.directory = directory
-        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(at: pendingDirectory, withIntermediateDirectories: true)
     }
+
+    /// Images of a URL import that was not saved yet (`<images>/pending`), kept at most an hour.
+    var pendingDirectory: URL { directory.appendingPathComponent("pending", isDirectory: true) }
 
     /// The format by the first bytes (not the file name): JPEG `FF D8 FF`, PNG signature, WebP `RIFF….WEBP`.
     /// - Parameter data: The file content.
@@ -66,10 +69,58 @@ struct ImageStore: Sendable {
     /// - Returns: The new file name.
     /// - Throws: 413 above 10 MB, 422 for an unknown format, file errors.
     func save(_ data: Data, texts: Texts) throws -> String {
+        try write(data, to: directory, texts: texts)
+    }
+
+    /// Stores an image of a URL import until the recipe is saved; same checks as `save`.
+    /// - Parameters:
+    ///   - data: The file content.
+    ///   - texts: For the error messages.
+    /// - Returns: The new file name.
+    /// - Throws: 413, 422, file errors.
+    func saveTemporary(_ data: Data, texts: Texts) throws -> String {
+        try write(data, to: pendingDirectory, texts: texts)
+    }
+
+    /// Moves a pending image to the recipe images.
+    /// - Parameter name: The pending file's name, as the form sent it.
+    /// - Returns: The name, or nil when it is invalid or no longer there.
+    func claimTemporary(_ name: String) -> String? {
+        guard Self.isValidName(name) else { return nil }
+        do {
+            try FileManager.default.moveItem(at: pendingDirectory.appendingPathComponent(name), to: directory.appendingPathComponent(name))
+            return name
+        } catch {
+            return nil
+        }
+    }
+
+    /// The file of a valid pending name.
+    func temporaryURL(_ name: String) -> URL? {
+        Self.isValidName(name) ? pendingDirectory.appendingPathComponent(name) : nil
+    }
+
+    /// Removes pending images older than the given age.
+    /// - Parameters:
+    ///   - age: The age in seconds.
+    ///   - now: The current time.
+    /// - Returns: How many were removed.
+    @discardableResult
+    func deleteTemporary(olderThan age: TimeInterval, now: Date) -> Int {
+        let files = (try? FileManager.default.contentsOfDirectory(at: pendingDirectory, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        var removed = 0
+        for file in files {
+            let modified = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
+            if modified < now.addingTimeInterval(-age), (try? FileManager.default.removeItem(at: file)) != nil { removed += 1 }
+        }
+        return removed
+    }
+
+    private func write(_ data: Data, to folder: URL, texts: Texts) throws -> String {
         guard data.count <= Self.maxBytes else { throw Abort(.payloadTooLarge, reason: texts.imageTooLarge) }
         guard let kind = Self.kind(of: data) else { throw Abort(.unprocessableEntity, reason: texts.imageInvalid) }
         let name = "\(UUID().uuidString.lowercased()).\(kind.fileExtension)"
-        try data.write(to: directory.appendingPathComponent(name), options: .atomic)
+        try data.write(to: folder.appendingPathComponent(name), options: .atomic)
         return name
     }
 
@@ -105,11 +156,19 @@ extension Application {
 struct ImageController {
     func register(on routes: any RoutesBuilder) {
         routes.get("images", ":name", use: image)
+        routes.get("images", "pending", ":name", use: pendingImage)
     }
 
     func image(req: Request) async throws -> Response {
-        let name = try req.parameters.require("name")
-        guard let url = req.application.images.url(name), let data = FileManager.default.contents(atPath: url.path),
+        try serve(req.application.images.url(try req.parameters.require("name")))
+    }
+
+    func pendingImage(req: Request) async throws -> Response {
+        try serve(req.application.images.temporaryURL(try req.parameters.require("name")))
+    }
+
+    private func serve(_ url: URL?) throws -> Response {
+        guard let url, let data = FileManager.default.contents(atPath: url.path),
               let type = ImageKind.mediaType(forExtension: url.pathExtension) else { throw Abort(.notFound) }
         var headers = HTTPHeaders()
         headers.contentType = type

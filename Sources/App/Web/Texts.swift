@@ -161,6 +161,24 @@ struct Texts: Sendable {
     let fewerServings: String
     let moreServings: String
 
+    /// Tabs on „Neues Rezept“.
+    let fromManual: String
+    let fromURL: String
+    let fromFile: String
+    let newRecipeWays: String
+    let urlLabel: String
+    let urlHint: String
+    let loadRecipe: String
+    let checkAndSave: String
+    let recipeExists: String
+    let noRecipeFound: String
+    let addressInvalid: String
+    let addressNotAllowed: String
+    let pageUnreachable: String
+    let pageTooLarge: String
+    let noteTimeUnreadable: String
+    let noteImageMissing: String
+
     /// The texts of a language.
     /// - Parameter language: The language.
     /// - Returns: `de` or `en`.

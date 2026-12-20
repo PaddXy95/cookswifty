@@ -72,16 +72,17 @@ struct ImportService {
         return try await Recipe.query(on: db).filter(\.$titleKey == key).first()
     }
 
-    /// Loads the first usable image of a list of addresses.
+    /// Loads the first usable image (JPEG, PNG or WebP, at most 10 MB) of a list of addresses.
     /// - Parameter urls: The addresses, best first.
-    /// - Returns: The stored file name, or nil when none worked.
-    func downloadImage(_ urls: [URL]) async -> String? {
+    /// - Returns: The image bytes, or nil when none worked.
+    func fetchImage(_ urls: [URL]) async -> Data? {
         for url in urls.prefix(Self.maxImageAttempts) {
             do {
                 let (_, response) = try await fetcher.fetch(url, maxBytes: ImageStore.maxBytes)
-                return try images.save(response.body, texts: texts)
+                if ImageStore.kind(of: response.body) != nil { return response.body }
+                logger.warning("Import image from \(url.host ?? "?") is not JPEG, PNG or WebP")
             } catch {
-                logger.warning("Import image \(url.host ?? "?") failed: \(String(describing: error))")
+                logger.warning("Import image from \(url.host ?? "?") failed: \(String(describing: error))")
             }
         }
         return nil
@@ -106,7 +107,7 @@ struct ImportService {
             imageFile = try? images.save(data, texts: texts)
             if imageFile == nil { notes.append(.imageMissing) }
         } else if !imported.imageURLs.isEmpty {
-            if single { imageFile = await downloadImage(imported.imageURLs) }
+            if single, let data = await fetchImage(imported.imageURLs) { imageFile = try? images.save(data, texts: texts) }
             if imageFile == nil { notes.append(.imageMissing) }
         } else if imported.expectsImage {
             notes.append(.imageMissing)

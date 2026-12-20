@@ -20,6 +20,7 @@ struct TestRecipeForm: Content {
     var instructions: String = ""
     var image: File? = nil
     var removeImage: String? = nil
+    var pendingImage: String? = nil
 }
 
 @Suite("RecipeForm")

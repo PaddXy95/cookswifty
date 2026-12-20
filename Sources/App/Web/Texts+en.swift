@@ -129,6 +129,22 @@ extension Texts {
         saved: "Saved",
         recipeSaved: "Recipe saved.",
         fewerServings: "Fewer servings",
-        moreServings: "More servings"
+        moreServings: "More servings",
+        fromManual: "By hand",
+        fromURL: "From URL",
+        fromFile: "File",
+        newRecipeWays: "How to add it",
+        urlLabel: "Recipe address",
+        urlHint: "Works with pages that include recipe data (schema.org). Nothing is saved until you save in the next step.",
+        loadRecipe: "Load recipe",
+        checkAndSave: "Please check and save.",
+        recipeExists: "This recipe already exists:",
+        noRecipeFound: "No recipe was found on this page.",
+        addressInvalid: "Please enter an address starting with http:// or https://.",
+        addressNotAllowed: "This address is not allowed (local network).",
+        pageUnreachable: "The page could not be reached or returned an error.",
+        pageTooLarge: "The page is too large.",
+        noteTimeUnreadable: "A time could not be read.",
+        noteImageMissing: "The image could not be taken over."
     )
 }

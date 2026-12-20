@@ -129,6 +129,22 @@ extension Texts {
         saved: "Gespeichert",
         recipeSaved: "Rezept gespeichert.",
         fewerServings: "Weniger Portionen",
-        moreServings: "Mehr Portionen"
+        moreServings: "Mehr Portionen",
+        fromManual: "Von Hand",
+        fromURL: "Von URL",
+        fromFile: "Datei",
+        newRecipeWays: "Wie anlegen?",
+        urlLabel: "Adresse des Rezepts",
+        urlHint: "Funktioniert mit Seiten, die Rezeptdaten mitliefern (schema.org), z. B. Chefkoch. Gespeichert wird erst, wenn du im nächsten Schritt speicherst.",
+        loadRecipe: "Rezept laden",
+        checkAndSave: "Bitte prüfen und speichern.",
+        recipeExists: "Dieses Rezept gibt es schon:",
+        noRecipeFound: "Auf dieser Seite wurde kein Rezept gefunden.",
+        addressInvalid: "Bitte eine Adresse mit http:// oder https:// angeben.",
+        addressNotAllowed: "Diese Adresse ist nicht erlaubt (lokales Netz).",
+        pageUnreachable: "Die Seite war nicht erreichbar oder hat einen Fehler gemeldet.",
+        pageTooLarge: "Die Seite ist zu groß.",
+        noteTimeUnreadable: "Eine Zeitangabe konnte nicht gelesen werden.",
+        noteImageMissing: "Das Bild konnte nicht übernommen werden."
     )
 }

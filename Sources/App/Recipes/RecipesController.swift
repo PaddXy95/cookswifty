@@ -9,6 +9,7 @@ struct RecipesController {
         routes.get("random", use: random)
         routes.get("recipes", "new", use: newForm)
         routes.on(.POST, "recipes", body: .collect(maxSize: "12mb"), use: create)
+        routes.post("recipes", "import-url", use: importURL)
         routes.get("recipes", ":id", "edit", use: editForm)
         routes.on(.POST, "recipes", ":id", body: .collect(maxSize: "12mb"), use: update)
         routes.get("recipes", ":id", use: show)
@@ -133,7 +134,11 @@ struct RecipesController {
     }
 
     func newForm(req: Request) async throws -> Response {
-        try await HTMLResponse(RecipeFormPage(nav: try await req.nav(.newRecipe), values: RecipeForm(), recipe: nil, errors: [], texts: req.texts))
+        if (try? req.query.get(String.self, at: "from")) == "url" {
+            return try await HTMLResponse(ImportURLPage(nav: try await req.nav(.newRecipe), url: "", error: nil, texts: req.texts))
+                .encodeResponse(for: req)
+        }
+        return try await HTMLResponse(RecipeFormPage(nav: try await req.nav(.newRecipe), values: RecipeForm(), recipe: nil, errors: [], texts: req.texts))
             .encodeResponse(for: req)
     }
 
@@ -163,6 +168,8 @@ struct RecipesController {
             let input = try RecipeService.validate(try form.input(texts: req.texts), texts: req.texts)
             if form.hasNewImage, let data = form.image?.data {
                 newImage = try images.save(Data(data.readableBytesView), texts: req.texts)
+            } else if recipe == nil, let pending = form.pendingImage, !pending.isEmpty {
+                newImage = images.claimTemporary(pending)
             }
             let saved: Recipe
             if let recipe {
