@@ -227,6 +227,13 @@ struct Texts: Sendable {
 
     let servingsCount: @Sendable (String) -> String
 
+    /// App API.
+    let apiUnauthorized: String
+    let apiDocsTitle: String
+    let apiDocsIntro: String
+    let apiDocsSpec: String
+    let apiDocsGuide: String
+
     /// The texts of a language.
     /// - Parameter language: The language.
     /// - Returns: `de` or `en`.

@@ -183,6 +183,11 @@ extension Texts {
         importShowProgress: "Fortschritt ansehen",
         importShowSummary: "Zusammenfassung ansehen",
         importServerBusy: "Gerade laden schon andere eine Datei hoch. Bitte versuch es gleich noch einmal.",
-        servingsCount: { $0 == "1" ? "1 Portion" : "\($0) Portionen" }
+        servingsCount: { $0 == "1" ? "1 Portion" : "\($0) Portionen" },
+        apiUnauthorized: "Nicht angemeldet – bitte die App neu verbinden.",
+        apiDocsTitle: "CookSwifty App-API",
+        apiDocsIntro: "Über diese Schnittstelle greift eine App auf CookSwifty zu. Sie meldet sich im Browser an und nutzt danach ein Geräte-Token.",
+        apiDocsSpec: "OpenAPI-Beschreibung (openapi.yaml)",
+        apiDocsGuide: "Anleitung für App-Entwickler"
     )
 }

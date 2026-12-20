@@ -1,0 +1,64 @@
+openapi: 3.1.0
+info:
+  title: CookSwifty API
+  version: 1.0.0
+  license:
+    name: MIT
+    identifier: MIT
+  description: |
+    JSON API for a CookSwifty app. Sign-in happens in a browser window (Authorization Code + PKCE, see
+    docs/app-api.md); afterwards, send the device token in the header `Authorization: Bearer cs_…` (valid for 90 days
+    after its last use). Errors are `{"code", "message"}`: `code` is stable English, `message` follows the server's
+    language.
+servers:
+  - url: /api
+tags:
+  - name: Meta
+paths:
+  /v1/version:
+    get:
+      operationId: getVersion
+      tags: [Meta]
+      summary: Server and API version (no sign-in needed)
+      responses:
+        "200":
+          description: Version
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Version"
+        default:
+          $ref: "#/components/responses/Error"
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  responses:
+    Error:
+      description: An error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: Stable English code, e.g. `not_found`, `unauthorized`, `invalid_input`.
+        message:
+          type: string
+          description: Text for people, in the server's language.
+    Version:
+      type: object
+      required: [server, api]
+      properties:
+        server:
+          type: string
+          description: The server's version label.
+        api:
+          type: string
+          description: The API version (`1`).

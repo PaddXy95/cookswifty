@@ -13,6 +13,7 @@ func routes(_ app: Application) throws {
     RecipesController().register(on: app.protected)
     AccountController().register(on: app.protected)
     AdminUsersController().register(on: app.protected)
+    try registerAPI(app)
 }
 
 extension Application {

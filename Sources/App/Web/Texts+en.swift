@@ -183,6 +183,11 @@ extension Texts {
         importShowProgress: "Show progress",
         importShowSummary: "Show summary",
         importServerBusy: "Others are uploading a file right now. Please try again in a moment.",
-        servingsCount: { $0 == "1" ? "1 serving" : "\($0) servings" }
+        servingsCount: { $0 == "1" ? "1 serving" : "\($0) servings" },
+        apiUnauthorized: "Not signed in – please connect the app again.",
+        apiDocsTitle: "CookSwifty App API",
+        apiDocsIntro: "Apps use this interface to work with CookSwifty. They sign in in the browser and then use a device token.",
+        apiDocsSpec: "OpenAPI description (openapi.yaml)",
+        apiDocsGuide: "Guide for app developers"
     )
 }
