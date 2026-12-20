@@ -58,11 +58,13 @@ Importing the same file again creates nothing twice.
 | original URL | source: a web address is linked and used to find duplicates; plain text (e.g. „Recipe Keeper“) is kept as text |
 | image | the recipe image |
 | rating (average) | **your own** stars, rounded to whole stars |
-| comments | comments of the account with the same user name (case-insensitive), with Mealie's date |
+| comments | with Mealie's date: an admin's import puts each comment under the account with the same user name (case-insensitive); anyone else's import takes over only their own comments |
 | date added | the recipe's creation date |
 
-Not taken over: categories, tags, tools, nutrition, assets, households and shopping lists. Comments whose author has no
-CookSwifty account with the same user name (`preferred_username` from your OIDC provider) are listed in the summary.
+Not taken over: categories, tags, tools, nutrition, assets, households and shopping lists. Comments that cannot be put
+under an account (no CookSwifty account with the same user name, `preferred_username` from your OIDC provider, or
+someone else's comment in a non-admin import) are listed in the summary. To bring over everyone's comments, let an
+admin run the import.
 
 ## Reverse proxy
 

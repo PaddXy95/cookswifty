@@ -149,7 +149,8 @@ struct ImportService {
         }
         let comments = CommentService(db: db, texts: texts)
         for comment in imported.comments {
-            guard let name = comment.username, let author = users[name.lowercased()] else {
+            // Only an admin may put comments under other accounts; everyone else only under their own.
+            guard let name = comment.username, let author = users[name.lowercased()], user.isAdmin || author.id == user.id else {
                 notes.append(.commentWithoutAccount(comment.username ?? "?"))
                 continue
             }

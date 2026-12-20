@@ -29,7 +29,7 @@ struct ImportServiceTests {
 
     @Test func importsMealieBulkWithImagesStarsAndComments() async throws {
         try await withTestApp { app in
-            let importer = try await createUser(app, subject: "p", name: "Patrick")
+            let importer = try await createUser(app, subject: "p", name: "Patrick", isAdmin: true)
             let anna = try await createUser(app, subject: "a", name: "Anna")
             let summary = try await service(app).importFile(try bulk(), filename: "export.zip", by: importer)
             #expect(summary.created.map(\.title).sorted() == ["Alpha", "Beta"])
@@ -44,6 +44,25 @@ struct ImportServiceTests {
             #expect(comments.first?.createdAt == MealieRecipeParser.date("2025-04-02T19:00:00"))
             #expect(summary.notes.contains(ImportSummary.Note(title: "Alpha", note: .commentWithoutAccount("unbekannt"))))
             #expect(summary.notes.contains(ImportSummary.Note(title: "Beta", note: .imageMissing)))
+        }
+    }
+
+    @Test func onlyAdminsAttributeCommentsToOthers() async throws {
+        try await withTestApp { app in
+            let importer = try await createUser(app, subject: "p", name: "Patrick")
+            _ = try await createUser(app, subject: "a", name: "Anna")
+            let data = try mealie("Alpha", slug: "a") { object in
+                object["comments"] = [
+                    ["text": "Von Anna?", "createdAt": "2025-04-02T19:00:00", "user": ["username": "Anna"]],
+                    ["text": "Von mir", "createdAt": "2025-04-03T19:00:00", "user": ["username": "patrick"]],
+                ]
+            }
+            let summary = try await service(app).importFile(data, filename: "a.json", by: importer)
+            let recipe = try #require(try await Recipe.query(on: app.db).first())
+            let comments = try await CommentService(db: app.db, texts: .de).list(recipeID: try recipe.requireID())
+            #expect(comments.map(\.text) == ["Von mir"])
+            #expect(comments.first?.userID == importer.id)
+            #expect(summary.notes.contains(ImportSummary.Note(title: "Alpha", note: .commentWithoutAccount("Anna"))))
         }
     }
 
