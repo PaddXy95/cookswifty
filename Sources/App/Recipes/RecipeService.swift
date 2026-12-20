@@ -166,7 +166,11 @@ struct RecipeService {
     /// A source is a web address (http or https) or plain text; anything that looks like another kind of address
     /// (`ftp://…`, `javascript:…`, `data:…`) is refused.
     static func isAllowedSource(_ source: String) -> Bool {
-        if source.range(of: #"^[A-Za-z][A-Za-z0-9+.-]*://"#, options: .regularExpression) != nil { return webAddress(source) != nil }
+        if source.range(of: #"^[A-Za-z][A-Za-z0-9+.-]*://"#, options: .regularExpression) != nil {
+            // Browsers read `\` as `/`, Foundation does not: `http://evil\@good` would show one host and open another.
+            let unsafe = source.unicodeScalars.contains { $0 == "\\" || $0.properties.isWhitespace || $0.properties.generalCategory == .control }
+            return !unsafe && webAddress(source) != nil
+        }
         let lower = source.lowercased()
         return !["javascript:", "data:", "vbscript:", "file:"].contains { lower.hasPrefix($0) }
     }

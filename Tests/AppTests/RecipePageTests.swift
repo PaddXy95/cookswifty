@@ -95,6 +95,14 @@ struct RecipePageTests {
         }
     }
 
+    @Test func sourceWithBackslashTrickIsRefused() {
+        for source in ["http://evil.example\\@good.example", "https://good.example /x", "https://a.example\u{0007}b"] {
+            #expect(!RecipeService.isAllowedSource(source), "\(source)")
+        }
+        #expect(RecipeService.isAllowedSource("https://www.chefkoch.de/rezepte/1/Kipferl.html"))
+        #expect(RecipeService.isAllowedSource("Omas Kochbuch: S. 42"))
+    }
+
     @Test func sourceLinkIsSafe() async throws {
         let fake = FakeOIDCProvider()
         try await withTestApp(oidc: fake) { app in
