@@ -39,6 +39,20 @@ extension Texts {
         starsInvalid: "Please choose 1 to 5 stars.",
         commentTooLong: "The comment can have at most 5,000 characters.",
         imageInvalid: "The image must be a JPEG, PNG or WebP.",
-        imageTooLarge: "The image can be at most 10 MB."
+        imageTooLarge: "The image can be at most 10 MB.",
+        recipesTitle: "Recipes",
+        searchLabel: "Search",
+        searchPlaceholder: "Search recipes or ingredients …",
+        sortLabel: "Sort",
+        sortNewest: "Newest",
+        sortTitle: "Title A–Z",
+        sortRating: "Best rated",
+        random: "Random",
+        emptyCollection: "No recipes yet.",
+        emptyCollectionAction: "Add the first recipe",
+        noResults: { "No recipes for “\($0)”." },
+        noRating: "–",
+        starsLabel: { average, count in "\(average) of 5 stars, \(count) \(count == 1 ? "rating" : "ratings")" },
+        noRatingLabel: "Not rated yet"
     )
 }

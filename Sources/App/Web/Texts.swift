@@ -58,6 +58,22 @@ struct Texts: Sendable {
     let imageInvalid: String
     let imageTooLarge: String
 
+    // MARK: Recipe list
+    let recipesTitle: String
+    let searchLabel: String
+    let searchPlaceholder: String
+    let sortLabel: String
+    let sortNewest: String
+    let sortTitle: String
+    let sortRating: String
+    let random: String
+    let emptyCollection: String
+    let emptyCollectionAction: String
+    let noResults: @Sendable (String) -> String
+    let noRating: String
+    let starsLabel: @Sendable (String, Int) -> String
+    let noRatingLabel: String
+
     /// The texts of a language.
     /// - Parameter language: The language.
     /// - Returns: `de` or `en`.

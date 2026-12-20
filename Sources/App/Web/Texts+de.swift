@@ -39,6 +39,20 @@ extension Texts {
         starsInvalid: "Bitte 1 bis 5 Sterne wählen.",
         commentTooLong: "Der Kommentar darf höchstens 5.000 Zeichen haben.",
         imageInvalid: "Das Bild muss ein JPEG, PNG oder WebP sein.",
-        imageTooLarge: "Das Bild darf höchstens 10 MB groß sein."
+        imageTooLarge: "Das Bild darf höchstens 10 MB groß sein.",
+        recipesTitle: "Rezepte",
+        searchLabel: "Suche",
+        searchPlaceholder: "Rezept oder Zutat suchen …",
+        sortLabel: "Sortierung",
+        sortNewest: "Neueste",
+        sortTitle: "Titel A–Z",
+        sortRating: "Beste Bewertung",
+        random: "Zufällig",
+        emptyCollection: "Noch keine Rezepte.",
+        emptyCollectionAction: "Erstes Rezept anlegen",
+        noResults: { "Keine Rezepte zu „\($0)“." },
+        noRating: "–",
+        starsLabel: { average, count in "\(average) von 5 Sternen, \(count) \(count == 1 ? "Bewertung" : "Bewertungen")" },
+        noRatingLabel: "Noch nicht bewertet"
     )
 }

@@ -10,6 +10,7 @@ func routes(_ app: Application) throws {
     AuthController().register(on: app)
     DevLoginController().register(on: app)
     ImageController().register(on: app.protected)
+    RecipesController().register(on: app.protected)
 }
 
 extension Application {

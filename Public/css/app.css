@@ -144,3 +144,4 @@ th, td { text-align: left; padding: var(--space-2); border-bottom: 1px solid var
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 .login-icon { margin: 0 auto var(--space-4); border-radius: 16px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
