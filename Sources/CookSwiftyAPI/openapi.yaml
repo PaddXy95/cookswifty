@@ -17,6 +17,7 @@ tags:
   - name: Account
   - name: Recipes
   - name: Import
+  - name: Admin
 paths:
   /v1/version:
     get:
@@ -402,8 +403,78 @@ paths:
               schema: { $ref: "#/components/schemas/ImportJob" }
         default:
           $ref: "#/components/responses/Error"
+  /v1/admin/users:
+    get:
+      operationId: listUsers
+      tags: [Admin]
+      summary: All accounts, admins first (admins only)
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: The accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AdminUser" }
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/admin/users/{id}:
+    delete:
+      operationId: deleteUser
+      tags: [Admin]
+      summary: Delete an account with its ratings, comments, sessions and devices; its recipes stay (admins only)
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/UserID"
+      responses:
+        "204":
+          description: Deleted
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/admin/users/{id}/admin:
+    put:
+      operationId: setUserAdmin
+      tags: [Admin]
+      summary: Grant or revoke admin rights (never for the own account, the last admin or ADMIN_SUBJECTS; 409)
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/UserID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminChange" }
+      responses:
+        "200":
+          description: The account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminUser" }
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/admin/users/{id}/logout:
+    post:
+      operationId: forceLogoutUser
+      tags: [Admin]
+      summary: End all sessions and devices of an account (admins only)
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/UserID"
+      responses:
+        "204":
+          description: Signed out
+        default:
+          $ref: "#/components/responses/Error"
 components:
   parameters:
+    UserID:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     RecipeID:
       name: id
       in: path
@@ -700,3 +771,18 @@ components:
         detail:
           type: string
           description: The account name or source text the note is about.
+    AdminUser:
+      type: object
+      required: [id, displayName, subject, isAdmin]
+      properties:
+        id: { type: string, format: uuid }
+        displayName: { type: string }
+        subject: { type: string }
+        isAdmin: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        lastLoginAt: { type: string, format: date-time }
+    AdminChange:
+      type: object
+      required: [isAdmin]
+      properties:
+        isAdmin: { type: boolean }
