@@ -1,14 +1,13 @@
 import Elementary
 import Foundation
 
-/// A recipe: image banner with the content sheet over its edge, title with the actions (keep screen on, edit; fixed to the bottom on phones), tiles for servings, time and rating, then ingredients and steps (tabs on phones,
-/// side by side on wide screens), the ratings and delete.
+/// A recipe: image banner with the content sheet over its edge, title with the actions (keep screen on, edit; fixed to the bottom on phones), tiles for servings and time, your own stars, then ingredients and steps (tabs on phones,
+/// side by side on wide screens), the comments and delete.
 struct RecipePage: HTML {
     let nav: NavContext
     let recipe: Recipe
     let myRating: MyRatingBlock
     let comments: CommentsBlock
-    let myStars: Int?
     /// Set right after saving the form („Rezept gespeichert.“).
     let justSaved: Bool
     let canDelete: Bool
@@ -59,6 +58,10 @@ struct RecipePage: HTML {
                     p(.class("recipe-description")) { description }
                 }
                 tiles
+                section(.class("ratings")) {
+                    h2(.class("visually-hidden")) { texts.ratingsTitle }
+                    myRating
+                }
                 input(.type(.radio), .name("recipe-tab"), .id("tab-ingredients"), .class("tab-radio"), .checked)
                 input(.type(.radio), .name("recipe-tab"), .id("tab-steps"), .class("tab-radio"))
                 div(.class("tabs")) {
@@ -88,10 +91,6 @@ struct RecipePage: HTML {
                     }
                 }
             }
-            section(.class("ratings")) {
-                h2(.class("visually-hidden")) { texts.ratingsTitle }
-                myRating
-            }
             comments
             if canDelete {
                 form(.class("danger-zone"), .method(.post), .action("/recipes/\(id)/delete"),
@@ -116,16 +115,6 @@ struct RecipePage: HTML {
             }
             if let minutes = recipe.displayMinutes {
                 tile(texts.timeLabel) { texts.minutes(minutes) }
-            }
-            tile(texts.ratingLabel) {
-                if let myStars {
-                    span(.class("stars"), .custom(name: "aria-label", value: texts.myStars(myStars))) {
-                        String(repeating: "★", count: myStars)
-                        span(.class("count")) { String(repeating: "★", count: 5 - myStars) }
-                    }
-                } else {
-                    texts.noRating
-                }
             }
         }
         if let source = recipe.sourceURL {

@@ -43,6 +43,23 @@ struct RecipePageTests {
         #expect(Texts.en.minutes(90) == "1 h 30 min")
     }
 
+    @Test func ratingShownOnceAtTheTop() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            let headers = try await login(app, fake)
+            let user = try #require(try await User.query(on: app.db).first())
+            let recipe = try await fullRecipe(app, by: user)
+            try await RatingService(db: app.db, texts: .de).set(recipeID: recipe.requireID(), user: user, stars: 3)
+            let page = try await browserGet(app, "/recipes/\(try recipe.requireID())", headers: headers)
+            #expect(page.body.components(separatedBy: #"id="my-rating""#).count == 2)
+            #expect(!page.body.contains(#"<span class="tile-label">\#(Texts.de.ratingLabel)</span>"#))
+            #expect(!page.body.contains(Texts.de.myStars(3)))
+            let rating = try #require(page.body.range(of: #"id="my-rating""#))
+            let tabs = try #require(page.body.range(of: #"class="tabs""#))
+            #expect(rating.lowerBound < tabs.lowerBound)
+        }
+    }
+
     @Test func sourceLinkIsSafe() async throws {
         let fake = FakeOIDCProvider()
         try await withTestApp(oidc: fake) { app in
@@ -84,8 +101,7 @@ struct RecipePageTests {
             try await comments.add(recipeID: recipe.requireID(), user: anna, text: "Mein Kommentar", now: Date(timeIntervalSince1970: 1_800_086_400))
             let page = try await browserGet(app, "/recipes/\(try recipe.requireID())", headers: headers)
             #expect(page.body.contains(#"value="4" id="star-4" checked"#))
-            #expect(page.body.contains(Texts.de.myStars(4)))
-            #expect(!page.body.contains(Texts.de.myStars(2)))
+            #expect(!page.body.contains(#"value="2" id="star-2" checked"#))
             #expect(page.body.contains("Mein Kommentar"))
             #expect(page.body.contains("Zu trocken"))
             #expect(page.body.contains(Texts.de.dateTime(Date(timeIntervalSince1970: 1_800_000_000))))
