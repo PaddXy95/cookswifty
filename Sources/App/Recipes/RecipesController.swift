@@ -10,7 +10,8 @@ struct RecipesController {
         routes.get("recipes", "new", use: newForm)
         routes.on(.POST, "recipes", body: .collect(maxSize: "12mb"), use: create)
         routes.post("recipes", "import-url", use: importURL)
-        routes.on(.POST, "recipes", "import-file", body: .collect(maxSize: "200mb"), use: importFile)
+        // The limit runs before the body is collected.
+        routes.grouped(ImportUploadLimit()).on(.POST, "recipes", "import-file", body: .collect(maxSize: "200mb"), use: importFile)
         routes.get("imports", ":id", use: importJobPage)
         routes.get("imports", ":id", "status", use: importJobStatus)
         routes.get("recipes", ":id", "edit", use: editForm)

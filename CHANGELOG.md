@@ -13,6 +13,15 @@ All notable changes to CookSwifty are documented here. Versions follow [Semantic
 - Loading bar when a page or action takes a moment, images that load with a placeholder, and the recipe image in
   full screen.
 
+### Security
+- Import parsing runs in linear time, so crafted pages or files cannot hang the server; ZIP entries, parallel
+  uploads and kept import results are limited.
+- Imported comments go under other accounts only when an admin imports.
+- Source addresses whose shown host could differ from where the link goes are refused.
+- Signed-in sessions end 7 days after sign-in.
+- The web-address import also blocks NAT64, 6to4 and other reserved address ranges and stops after 20 seconds.
+- Strict Content-Security-Policy, nosniff, Referrer-Policy and no caching of pages; log lines cannot be forged.
+
 ## [0.1.0] – 2026-12-20
 
 ### Added

@@ -45,6 +45,8 @@ struct ImageSource: Sendable, Equatable {
 enum ImportFile {
     static let maxJSONBytes = 5 * 1_024 * 1_024
     static let maxTotalBytes = 1_024 * 1_024 * 1_024
+    /// At most this many entries per ZIP (a Mealie export has about three per recipe).
+    static let maxEntries = 20_000
 
     /// The recipes in a file.
     /// - Parameters:
@@ -53,11 +55,12 @@ enum ImportFile {
     ///   - maxTotalBytes: The most bytes unpacked from a ZIP in all.
     /// - Returns: The recipes and the parts that failed.
     /// - Throws: `ImportError.unknownFormat` when nothing in it looks like a recipe, `.tooLarge`, `.unreadable`.
-    static func read(_ data: Data, filename: String, maxTotalBytes: Int = maxTotalBytes) throws -> ImportBatch {
+    static func read(_ data: Data, filename: String, maxTotalBytes: Int = maxTotalBytes,
+                     maxEntries: Int = maxEntries) throws -> ImportBatch {
         let batch: ImportBatch
         if data.starts(with: [0x50, 0x4B, 0x03, 0x04]) {
             do {
-                batch = try readZip(data, maxTotalBytes: maxTotalBytes)
+                batch = try readZip(data, maxTotalBytes: maxTotalBytes, maxEntries: maxEntries)
             } catch is BudgetExceeded {
                 throw ImportError.tooLarge
             }
@@ -147,7 +150,7 @@ enum ImportFile {
         }
     }
 
-    private static func readZip(_ data: Data, maxTotalBytes: Int) throws -> ImportBatch {
+    private static func readZip(_ data: Data, maxTotalBytes: Int, maxEntries: Int) throws -> ImportBatch {
         let archive: Archive
         do {
             archive = try Archive(data: data, accessMode: .read)
@@ -156,7 +159,12 @@ enum ImportFile {
         }
         let shared = SharedArchive(archive, budget: Budget(limit: maxTotalBytes))
         var entries: [String: Entry] = [:]
-        for entry in archive where entry.type == .file {
+        var count = 0
+        for entry in archive {
+            // A tiny archive can list millions of entries; their bookkeeping alone would fill the memory.
+            count += 1
+            guard count <= maxEntries else { throw ImportError.tooLarge }
+            guard entry.type == .file else { continue }
             let path = entry.path
             let parts = path.split(separator: "/", omittingEmptySubsequences: false)
             guard !path.hasPrefix("/"), !path.contains("\\"), !parts.contains(".."), !parts.contains("") else { continue }

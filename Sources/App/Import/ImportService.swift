@@ -13,11 +13,29 @@ struct ImportSummary: Sendable, Equatable {
     struct Failed: Sendable, Equatable {
         let title: String
         let reason: String
+
+        init(title: String, reason: String) {
+            self.title = ImportSummary.short(title)
+            self.reason = ImportSummary.short(reason)
+        }
     }
 
     struct Note: Sendable, Equatable {
         let title: String
         let note: ImportNote
+
+        init(title: String, note: ImportNote) {
+            self.title = ImportSummary.short(title)
+            self.note = note.shortened
+        }
+    }
+
+    /// Texts from the file are kept at most this long, so a finished import holds little memory.
+    static let maxText = 200
+
+    /// A text cut to `maxText` characters plus „…“.
+    static func short(_ text: String) -> String {
+        text.count > maxText ? String(text.prefix(maxText)) + "…" : text
     }
 
     var created: [Created] = []
@@ -67,7 +85,7 @@ struct ImportService {
             try await importOne(recipe, single: batch.recipes.count == 1, by: user, users: byUsername, into: &summary)
             await progress(ImportProgress(done: index + 1, total: batch.recipes.count))
         }
-        logger.info("Import by \(user.displayName) from \(filename): \(summary.created.count) created, \(summary.skipped.count) skipped, \(summary.failed.count) failed")
+        logger.info("Import by \(user.displayName) from \(filename.logSafe): \(summary.created.count) created, \(summary.skipped.count) skipped, \(summary.failed.count) failed")
         return summary
     }
 
@@ -114,7 +132,7 @@ struct ImportService {
             return
         }
         if try await existing(sourceURL: valid.sourceURL, title: valid.title) != nil {
-            summary.skipped.append(title)
+            summary.skipped.append(ImportSummary.short(title))
             return
         }
         var imageFile: String?
@@ -149,7 +167,8 @@ struct ImportService {
         }
         let comments = CommentService(db: db, texts: texts)
         for comment in imported.comments {
-            guard let name = comment.username, let author = users[name.lowercased()] else {
+            // Only an admin may put comments under other accounts; everyone else only under their own.
+            guard let name = comment.username, let author = users[name.lowercased()], user.isAdmin || author.id == user.id else {
                 notes.append(.commentWithoutAccount(comment.username ?? "?"))
                 continue
             }
@@ -158,7 +177,7 @@ struct ImportService {
         }
         summary.created.append(.init(id: id, title: title))
         summary.notes += notes.map { ImportSummary.Note(title: title, note: $0) }
-        logger.debug("Imported recipe \(title)")
+        logger.debug("Imported recipe \(title.logSafe)")
     }
 }
 

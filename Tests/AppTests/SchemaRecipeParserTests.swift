@@ -72,4 +72,13 @@ struct SchemaRecipeParserTests {
         let html = "<script type='application/ld+json'>{\"@type\":\"recipe\",\"name\":\"Tee\",\"recipeInstructions\":\"Aufgießen.\"}</script>"
         #expect(SchemaRecipeParser.recipes(inHTML: html, pageURL: page).first?.input.title == "Tee")
     }
+
+    @Test func unclosedScriptBlocksStayLinear() {
+        let page = String(repeating: "<script type=\"application/ld+json\">{", count: 60_000)
+        let elapsed = ContinuousClock().measure { _ = SchemaRecipeParser.recipes(inHTML: page, pageURL: self.page) }
+        #expect(elapsed < .seconds(2), "took \(elapsed)")
+        let noClose = String(repeating: "<script", count: 200_000)
+        let elapsed2 = ContinuousClock().measure { _ = SchemaRecipeParser.recipes(inHTML: noClose, pageURL: self.page) }
+        #expect(elapsed2 < .seconds(2), "took \(elapsed2)")
+    }
 }

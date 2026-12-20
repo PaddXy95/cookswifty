@@ -53,7 +53,7 @@ struct AuthController {
             return try await page(req, status: .badRequest, error: req.texts.loginExpired)
         }
         if let error = req.query[String.self, at: "error"] {
-            req.logger.notice("OIDC: provider reported \(error.prefix(40))")
+            req.logger.notice("OIDC: provider reported \(String(error.prefix(40)).logSafe)")
             return try await failure(req, error == "access_denied" ? .denied : .failed(logReason: "provider error"))
         }
         guard let code = req.query[String.self, at: "code"], !code.isEmpty else {

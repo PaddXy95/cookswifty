@@ -14,6 +14,12 @@ struct DevLoginController {
         return ["localhost", "127.0.0.1", "::1", "[::1]"].contains(config.publicURL.host ?? "")
     }
 
+    /// The address the server listens on: with the development login enabled only `127.0.0.1`, so nobody else on the
+    /// network can sign in through it; otherwise `HOST`.
+    static func listenHost(environment: Environment, config: AppConfig) -> String {
+        isAllowed(environment: environment, config: config) ? "127.0.0.1" : config.host
+    }
+
     func register(on app: Application) {
         guard Self.isAllowed(environment: app.environment, config: app.appConfig),
               let subject = app.appConfig.devLoginSubject else { return }

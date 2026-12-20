@@ -16,8 +16,8 @@ and the image. **Nothing is saved until you press Speichern** (save), so check a
 - The image is kept for an hour while you edit the form. If it cannot be loaded, the form says so.
 - Pages without recipe data are rejected with a message; there is no guessing from the page text.
 
-For safety CookSwifty only loads `http`/`https` addresses, never addresses in your local network (also not after a
-redirect), follows at most 5 redirects, gives up when a page does not answer for 10 seconds and loads at most 5 MB of
+For safety CookSwifty only loads `http`/`https` addresses, never addresses in your local network or other reserved ranges, also not in IPv6 forms that carry such an
+address (NAT64, 6to4) and not after a redirect, follows at most 5 redirects, gives up when a page does not answer for 10 seconds or takes more than 20 seconds in all and loads at most 5 MB of
 HTML and 10 MB per image.
 
 ## From a file
@@ -58,11 +58,13 @@ Importing the same file again creates nothing twice.
 | original URL | source: a web address is linked and used to find duplicates; plain text (e.g. „Recipe Keeper“) is kept as text |
 | image | the recipe image |
 | rating (average) | **your own** stars, rounded to whole stars |
-| comments | comments of the account with the same user name (case-insensitive), with Mealie's date |
+| comments | with Mealie's date: an admin's import puts each comment under the account with the same user name (case-insensitive); anyone else's import takes over only their own comments |
 | date added | the recipe's creation date |
 
-Not taken over: categories, tags, tools, nutrition, assets, households and shopping lists. Comments whose author has no
-CookSwifty account with the same user name (`preferred_username` from your OIDC provider) are listed in the summary.
+Not taken over: categories, tags, tools, nutrition, assets, households and shopping lists. Comments that cannot be put
+under an account (no CookSwifty account with the same user name, `preferred_username` from your OIDC provider, or
+someone else's comment in a non-admin import) are listed in the summary. To bring over everyone's comments, let an
+admin run the import.
 
 ## Reverse proxy
 

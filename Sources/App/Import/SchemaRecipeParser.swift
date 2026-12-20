@@ -3,9 +3,6 @@ import Foundation
 /// Reads schema.org `Recipe` data: from the JSON-LD blocks of a web page or from a JSON file (spec „Abbildung
 /// schema.org → Rezept“).
 enum SchemaRecipeParser {
-    private static let scriptBlock = try! NSRegularExpression(
-        pattern: #"<script[^>]*type\s*=\s*["']?application/ld\+json["']?[^>]*>(.*?)</script\s*>"#,
-        options: [.caseInsensitive, .dotMatchesLineSeparators])
 
     /// All recipes in a page's JSON-LD blocks; broken blocks are skipped.
     /// - Parameters:
@@ -13,15 +10,31 @@ enum SchemaRecipeParser {
     ///   - pageURL: The page's address (source and base for relative image addresses).
     /// - Returns: The recipes, in page order.
     static func recipes(inHTML html: String, pageURL: URL) -> [ImportedRecipe] {
-        let ns = html as NSString
         var roots: [Any] = []
-        for match in scriptBlock.matches(in: html, range: NSRange(location: 0, length: ns.length)) {
-            let json = ns.substring(with: match.range(at: 1)).trimmingCharacters(in: .whitespacesAndNewlines)
+        for json in jsonLDBlocks(in: html) {
             if let value = try? JSONSerialization.jsonObject(with: Data(json.utf8), options: [.fragmentsAllowed]) {
                 roots.append(value)
             }
         }
         return recipes(in: roots, pageURL: pageURL)
+    }
+
+    /// The contents of `<script type="application/ld+json">` blocks, found by plain searches (linear, also for pages full
+    /// of unclosed tags).
+    static func jsonLDBlocks(in html: String) -> [String] {
+        var blocks: [String] = []
+        var position = html.startIndex
+        while let open = html.range(of: "<script", options: .caseInsensitive, range: position..<html.endIndex) {
+            guard let tagEnd = html[open.upperBound...].firstIndex(of: ">") else { break }
+            let tag = html[open.upperBound..<tagEnd]
+            let contentStart = html.index(after: tagEnd)
+            guard let close = html.range(of: "</script", options: .caseInsensitive, range: contentStart..<html.endIndex) else { break }
+            if tag.range(of: "application/ld+json", options: .caseInsensitive) != nil {
+                blocks.append(String(html[contentStart..<close.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines))
+            }
+            position = close.upperBound
+        }
+        return blocks
     }
 
     /// All recipes in a JSON file (an object, an array or a `@graph`).

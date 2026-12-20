@@ -166,7 +166,11 @@ struct RecipeService {
     /// A source is a web address (http or https) or plain text; anything that looks like another kind of address
     /// (`ftp://…`, `javascript:…`, `data:…`) is refused.
     static func isAllowedSource(_ source: String) -> Bool {
-        if source.range(of: #"^[A-Za-z][A-Za-z0-9+.-]*://"#, options: .regularExpression) != nil { return webAddress(source) != nil }
+        if source.range(of: #"^[A-Za-z][A-Za-z0-9+.-]*://"#, options: .regularExpression) != nil {
+            // Browsers read `\` as `/`, Foundation does not: `http://evil\@good` would show one host and open another.
+            let unsafe = source.unicodeScalars.contains { $0 == "\\" || $0.properties.isWhitespace || $0.properties.generalCategory == .control }
+            return !unsafe && webAddress(source) != nil
+        }
         let lower = source.lowercased()
         return !["javascript:", "data:", "vbscript:", "file:"].contains { lower.hasPrefix($0) }
     }
@@ -189,7 +193,9 @@ struct RecipeService {
             guard cleaned.allSatisfy({ $0.text.count <= maxItemLength }) else { throw fail(texts.itemTooLong) }
             return cleaned
         }
-        guard let title = clean(input.title) else { throw fail(texts.titleRequired) }
+        // A title is one line: control characters (line breaks, escapes) become spaces.
+        let oneLine = String(String.UnicodeScalarView(input.title.unicodeScalars.map { $0.properties.generalCategory == .control ? " " : $0 }))
+        guard let title = clean(oneLine) else { throw fail(texts.titleRequired) }
         guard title.count <= maxTitle else { throw fail(texts.titleTooLong) }
         var output = RecipeInput(title: title)
         output.description = clean(input.description)

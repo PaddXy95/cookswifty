@@ -155,6 +155,43 @@ struct FileImportTests {
         #expect(await jobs.start(userID: user, filename: "b.zip", now: .now) != nil)
     }
 
+    @Test func onlyTheLastThreeFinishedJobsAreKept() async throws {
+        let jobs = ImportJobs()
+        let user = UUID()
+        var ids: [UUID] = []
+        for index in 0..<5 {
+            let id = try #require(await jobs.start(userID: user, filename: "\(index).zip", now: Date(timeIntervalSince1970: Double(index))))
+            await jobs.update(id, .finished(ImportSummary()), now: Date(timeIntervalSince1970: Double(index)))
+            ids.append(id)
+        }
+        #expect(await jobs.job(ids[0], userID: user, now: Date(timeIntervalSince1970: 10)) == nil)
+        #expect(await jobs.job(ids[1], userID: user, now: Date(timeIntervalSince1970: 10)) == nil)
+        #expect(await jobs.job(ids[4], userID: user, now: Date(timeIntervalSince1970: 10)) != nil)
+    }
+
+    @Test func uploadGateAllowsOnePerUserAndTwoInAll() async {
+        let gate = ImportUploadGate(limit: 2)
+        let anna = UUID(), bea = UUID(), carl = UUID()
+        #expect(await gate.enter(anna))
+        #expect(!(await gate.enter(anna)))
+        #expect(await gate.enter(bea))
+        #expect(!(await gate.enter(carl)))
+        await gate.leave(anna)
+        #expect(await gate.enter(carl))
+    }
+
+    @Test func uploadWhileImportRunsIsRefusedBeforeReadingIt() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            let headers = try await login(app, fake)
+            let user = try #require(try await User.query(on: app.db).first())
+            _ = await app.importJobs.start(userID: try user.requireID(), filename: "running.zip", now: .now)
+            let refused = try await upload(app, try mealieZip(), filename: "mealie.zip", headers: headers)
+            #expect(refused.status == .tooManyRequests)
+            #expect(refused.body.contains(Texts.de.importAlreadyRunning))
+        }
+    }
+
     @Test func finishedJobsExpireAfterADay() async throws {
         let jobs = ImportJobs()
         let user = UUID()

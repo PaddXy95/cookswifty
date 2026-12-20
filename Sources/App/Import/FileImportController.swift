@@ -35,7 +35,7 @@ extension RecipesController {
         let filename = file.filename
         let app = req.application
         let service = ImportService(db: app.db, texts: texts, images: app.images, fetcher: app.fetcher, logger: app.logger)
-        req.logger.info("File import by \(user.displayName) started: \(filename) (\(data.count) bytes)")
+        req.logger.info("File import by \(user.displayName) started: \(filename.logSafe) (\(data.count) bytes)")
         Task {
             await Self.runImport(id: id, data: data, filename: filename, userID: userID, service: service, jobs: jobs)
         }
@@ -55,7 +55,7 @@ extension RecipesController {
             }
             await jobs.update(id, .finished(summary), now: .now)
         } catch let error as ImportError {
-            service.logger.warning("File import of \(filename) failed: \(error)")
+            service.logger.warning("File import of \(filename.logSafe) failed: \(error)")
             let message = switch error {
             case .unknownFormat: texts.fileUnknownFormat
             case .tooLarge: texts.fileTooLarge
@@ -63,7 +63,7 @@ extension RecipesController {
             }
             await jobs.update(id, .failed(message), now: .now)
         } catch {
-            service.logger.error("File import of \(filename) failed: \(String(describing: error))")
+            service.logger.error("File import of \(filename.logSafe) failed: \(String(describing: error))")
             await jobs.update(id, .failed(texts.importFailed), now: .now)
         }
     }

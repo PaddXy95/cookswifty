@@ -223,6 +223,10 @@ struct Texts: Sendable {
     let importShowProgress: String
     let importShowSummary: String
 
+    let importServerBusy: String
+
+    let servingsCount: @Sendable (String) -> String
+
     /// The texts of a language.
     /// - Parameter language: The language.
     /// - Returns: `de` or `en`.

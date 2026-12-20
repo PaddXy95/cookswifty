@@ -181,6 +181,8 @@ extension Texts {
         importLatestRunning: { "Dein Import von „\($0)“ läuft." },
         importLatestDone: { "Letzter Import: „\($0)“." },
         importShowProgress: "Fortschritt ansehen",
-        importShowSummary: "Zusammenfassung ansehen"
+        importShowSummary: "Zusammenfassung ansehen",
+        importServerBusy: "Gerade laden schon andere eine Datei hoch. Bitte versuch es gleich noch einmal.",
+        servingsCount: { $0 == "1" ? "1 Portion" : "\($0) Portionen" }
     )
 }

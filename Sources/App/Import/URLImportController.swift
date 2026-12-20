@@ -57,7 +57,7 @@ extension RecipesController {
             if form.pendingImage == nil { notices.append(texts.noteImageMissing) }
         }
         let duplicate = try await importer.existing(sourceURL: found.input.sourceURL, title: found.input.title)
-        req.logger.info("URL import by \(req.actorName): \(host) → \"\(found.input.title)\"\(duplicate != nil ? " (already exists)" : "")")
+        req.logger.info("URL import by \(req.actorName): \(host) → \"\(found.input.title.logSafe)\"\(duplicate != nil ? " (already exists)" : "")")
         let formPage = RecipeFormPage(nav: try await req.nav(.newRecipe), values: form, recipe: nil, errors: [], texts: texts,
                                       tab: .url, notices: notices, duplicate: duplicate)
         return try await HTMLResponse(formPage).encodeResponse(for: req)

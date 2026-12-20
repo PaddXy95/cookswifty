@@ -47,7 +47,7 @@ struct PageLayout<Content: HTML>: HTMLDocument {
     /// and dark, icons, the web manifest, and the stylesheet and htmx with their fingerprints.
     var head: some HTML {
         meta(.name(.viewport), .content("width=device-width, initial-scale=1, viewport-fit=cover"))
-        meta(.name("htmx-config"), .content(#"{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"[45]..","swap":true,"error":true}]}"#))
+        meta(.name("htmx-config"), .content(#"{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"[45]..","swap":true,"error":true}],"allowEval":false,"includeIndicatorStyles":false,"historyCacheSize":0,"refreshOnHistoryMiss":true}"#))
         meta(.name("theme-color"), .content("#ffffff"), .custom(name: "media", value: "(prefers-color-scheme: light)"))
         meta(.name("theme-color"), .content("#1b1b20"), .custom(name: "media", value: "(prefers-color-scheme: dark)"))
         link(.rel(.icon), .href("/favicon.svg"), .custom(name: "type", value: "image/svg+xml"))

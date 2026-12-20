@@ -43,6 +43,21 @@ struct RecipesPageTests {
         }
     }
 
+    @Test func bareServingsNumberGetsAUnit() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            let (headers, user) = try await signedIn(app, fake)
+            let service = RecipeService(db: app.db, texts: .de)
+            _ = try await service.create(RecipeInput(title: "Dip", servings: "6"), by: user, imageFile: nil)
+            _ = try await service.create(RecipeInput(title: "Tee", servings: "1"), by: user, imageFile: nil)
+            _ = try await service.create(RecipeInput(title: "Kekse", servings: "20 Stück"), by: user, imageFile: nil)
+            let page = try await browserGet(app, "/", headers: headers)
+            #expect(page.body.contains(">6 Portionen<"))
+            #expect(page.body.contains(">1 Portion<"))
+            #expect(page.body.contains(">20 Stück<"))
+        }
+    }
+
     @Test func requiresLogin() async throws {
         try await withTestApp { app in
             let page = try await browserGet(app, "/", headers: .sameOrigin)
@@ -98,7 +113,7 @@ struct RecipesPageTests {
             _ = try await RecipeService(db: app.db, texts: .de).create(input, by: user, imageFile: nil)
             let page = try await browserGet(app, "/", headers: headers)
             #expect(page.body.contains(Texts.de.minutes(65)))
-            #expect(page.body.contains(">4<"))
+            #expect(page.body.contains(">4 Portionen<"))
         }
     }
 

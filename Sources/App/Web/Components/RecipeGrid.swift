@@ -60,7 +60,8 @@ struct RecipeCard: HTML {
                         if let servings = recipe.servings {
                             span {
                                 Icon(name: .users, size: 14)
-                                span { servings }
+                                // A bare number gets its unit, so the people icon reads as servings.
+                                span { servings.allSatisfy(\.isNumber) ? texts.servingsCount(servings) : servings }
                             }
                         }
                     }

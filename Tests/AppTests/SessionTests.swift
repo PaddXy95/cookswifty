@@ -59,6 +59,34 @@ struct SessionTests {
         }
     }
 
+    @Test func sessionEndsAfterMaxLifetimeEvenWhenUsed() async throws {
+        try await withTestApp { app in
+            let headers = try await testLogin(app)
+            let row = try #require(try await WebSession.query(on: app.db).first())
+            #expect(row.data["signedInAt"] != nil)
+            var data = row.data
+            data["signedInAt"] = String(Date().addingTimeInterval(-8 * 86_400).timeIntervalSince1970)
+            try await WebSession.query(on: app.db).set(\.$data, to: data).update()
+            try await app.testing().test(.GET, "_test/me", headers: headers) { res async in
+                #expect(res.status == .seeOther)
+            }
+            #expect(try await WebSession.query(on: app.db).count() == 0)
+        }
+    }
+
+    @Test func signedInSessionWithoutSignInTimeEnds() async throws {
+        try await withTestApp { app in
+            let headers = try await testLogin(app)
+            let row = try #require(try await WebSession.query(on: app.db).first())
+            var data = row.data
+            data["signedInAt"] = nil
+            try await WebSession.query(on: app.db).set(\.$data, to: data).update()
+            try await app.testing().test(.GET, "_test/me", headers: headers) { res async in
+                #expect(res.status == .seeOther)
+            }
+        }
+    }
+
     @Test func deletedUserSessionRedirectsToLogin() async throws {
         try await withTestApp { app in
             let headers = try await testLogin(app)

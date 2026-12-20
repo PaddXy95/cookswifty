@@ -8,6 +8,20 @@ final class WebSession: Model, @unchecked Sendable {
     static let schema = "web_sessions"
     /// A session unused for 30 days ends; every use extends it.
     static let idleLifetime: TimeInterval = 2_592_000
+    /// A signed-in session ends 7 days after sign-in however often it is used, so access the provider withdrew ends
+    /// within a week (signing in again is usually silent while the provider session lasts).
+    static let maxLifetime: TimeInterval = 604_800
+    /// Session data key holding the sign-in time (seconds since 1970).
+    static let signedInAtKey = "signedInAt"
+
+    /// Whether a session is still within its limits: used within `idleLifetime` and, when signed in, signed in within
+    /// `maxLifetime` (a signed-in session without a sign-in time is over).
+    static func isValid(data: SessionData, lastUsedAt: Date, now: Date) -> Bool {
+        guard now.timeIntervalSince(lastUsedAt) <= idleLifetime else { return false }
+        guard userID(in: data) != nil else { return true }
+        guard let signedIn = data[signedInAtKey].flatMap(Double.init) else { return false }
+        return now.timeIntervalSince1970 - signedIn <= maxLifetime
+    }
 
     @ID(key: .id) var id: UUID?
     @Field(key: "key_hash") var keyHash: String
@@ -96,7 +110,7 @@ struct HashedSessionDriver: AsyncSessionDriver {
     func readSession(_ sessionID: SessionID, for request: Request) async throws -> SessionData? {
         guard let row = try await WebSession.query(on: request.db)
             .filter(\.$keyHash == WebSession.hash(sessionID.string)).first() else { return nil }
-        guard Date().timeIntervalSince(row.lastUsedAt) <= WebSession.idleLifetime else {
+        guard WebSession.isValid(data: row.data, lastUsedAt: row.lastUsedAt, now: .now) else {
             try await row.delete(on: request.db)
             return nil
         }

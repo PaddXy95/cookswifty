@@ -335,3 +335,11 @@ a.recipe-hero { display: block; cursor: zoom-in; }
 .card-media.loaded, .recipe-hero.loaded { animation: none; background: none; }
 .card-image, .recipe-image { display: block; }
 @keyframes image-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+/* Short confirmation floating over the page (e.g. after saving a recipe) */
+.toast { position: fixed; z-index: 20; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translateX(-50%);
+  margin: 0; padding: 10px 16px; border-radius: 999px; background: var(--ink); color: var(--surface); font-weight: 700;
+  font-size: var(--text-sm); box-shadow: 0 6px 24px rgba(0, 0, 0, .25); white-space: nowrap; pointer-events: none;
+  animation: toast-out .4s ease-in 2.6s forwards; }
+@keyframes toast-out { to { opacity: 0; transform: translate(-50%, -8px); visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }

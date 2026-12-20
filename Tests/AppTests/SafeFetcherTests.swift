@@ -25,7 +25,12 @@ struct SafeFetcherTests {
                    "::ffff:192.168.1.1", "::ffff:127.0.0.1"] {
             #expect(SafeFetcher.isBlocked(ip), "\(ip)")
         }
-        for ip in ["8.8.8.8", "93.184.216.34", "172.32.0.1", "2606:4700::1", "::ffff:8.8.8.8"] {
+        for ip in ["64:ff9b::c0a8:101", "64:ff9b::a9fe:a9fe", "64:ff9b:1::1", "::127.0.0.1", "::c0a8:101", "2002:c0a8:101::1",
+                   "2001:0:4136:e378::1", "fec0::1", "100::1", "192.0.0.8", "198.18.0.1", "198.19.255.1", "192.0.2.1",
+                   "198.51.100.7", "203.0.113.9"] {
+            #expect(SafeFetcher.isBlocked(ip), "\(ip)")
+        }
+        for ip in ["8.8.8.8", "93.184.216.34", "172.32.0.1", "2606:4700::1", "::ffff:8.8.8.8", "64:ff9b::808:808", "2002:808:808::1"] {
             #expect(!SafeFetcher.isBlocked(ip), "\(ip)")
         }
     }
@@ -93,5 +98,15 @@ struct SafeFetcherTests {
         let getter = FakeGetter()
         getter.set("https://example.org/big", body: Data(count: 2_000))
         await expectError(.tooLarge) { _ = try await fetcher(getter).fetch(URL(string: "https://example.org/big")!, maxBytes: 1_000) }
+    }
+
+    @Test func slowAnswerHitsTheTotalTimeout() async {
+        let getter = FakeGetter()
+        getter.set("https://example.org/slow", html: "late")
+        getter.delay = .seconds(2)
+        let fetcher = SafeFetcher(resolver: FakeResolver(), getter: getter, totalTimeout: .milliseconds(200))
+        let started = ContinuousClock.now
+        await expectError(.unreachable) { _ = try await fetcher.fetch(URL(string: "https://example.org/slow")!, maxBytes: 100) }
+        #expect(ContinuousClock.now - started < .seconds(1))
     }
 }
