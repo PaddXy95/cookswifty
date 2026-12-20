@@ -27,6 +27,8 @@ Stable:
 - the image `ghcr.io/paddxy95/cookswifty` and its [tags](#image-tags)
 - the command `check-config`
 - `/healthz` and `/version`
+- the [App API](app-api.md) `/api/v1` and the `CookSwiftyClient` library: they only grow; breaking changes go to
+  `/api/v2`
 
 A renamed environment variable or command keeps working under its old name, with a warning in the log, until the next
 major version.

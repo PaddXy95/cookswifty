@@ -21,6 +21,7 @@ struct HTMLErrorMiddleware: AsyncMiddleware {
             } else {
                 request.logger.debug("\(request.method) \(request.url.path.logSafe) → \(status.code): \(message)")
             }
+            if request.isAPIRequest { return APIError.from(error, texts: texts).response() }
             if request.isHTMX {
                 return try await flashError(message, status: status).encodeResponse(for: request)
             }

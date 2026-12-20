@@ -1,6 +1,6 @@
 extension Texts {
     /// English texts.
-    static let en = Texts(
+    static let en = Texts(TextsData(
         languageCode: "en",
         localeIdentifier: "en_US",
         navRecipes: "Recipes",
@@ -183,6 +183,23 @@ extension Texts {
         importShowProgress: "Show progress",
         importShowSummary: "Show summary",
         importServerBusy: "Others are uploading a file right now. Please try again in a moment.",
-        servingsCount: { $0 == "1" ? "1 serving" : "\($0) servings" }
-    )
+        servingsCount: { $0 == "1" ? "1 serving" : "\($0) servings" },
+        apiUnauthorized: "Not signed in – please connect the app again.",
+        apiDocsTitle: "CookSwifty App API",
+        apiDocsIntro: "Apps use this interface to work with CookSwifty. They sign in in the browser and then use a device token.",
+        apiDocsSpec: "OpenAPI description (openapi.yaml)",
+        apiDocsGuide: "Guide for app developers",
+        apiInvalidGrant: "The sign-in code is invalid or expired – please connect again.",
+        apiRedirectUnknown: "Unknown return address – only the CookSwifty app can sign in this way.",
+        apiInvalidRequest: "Invalid sign-in request from the app.",
+        apiDeviceNameInvalid: "The device name must have 1 to 60 characters.",
+        authorizeTitle: "Connect device",
+        authorizeText: { "„\($0)“ wants to connect to your account (\($1))." },
+        authorizeHint: "The app can then do everything you can do on the web. You can sign the device out under Account at any time.",
+        authorizeConnect: "Connect",
+        devicesTitle: "Connected devices",
+        devicesEmpty: "No devices connected.",
+        deviceSince: { "connected on \($0)" },
+        deviceRevoke: "Sign out"
+    ))
 }

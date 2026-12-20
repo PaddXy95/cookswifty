@@ -70,7 +70,8 @@ struct CommentService {
     ///   - text: The text (trimmed).
     ///   - now: The time stamp.
     /// - Throws: 422 for an empty or too long text, 404 for an unknown recipe.
-    func add(recipeID: UUID, user: User, text: String, now: Date) async throws {
+    @discardableResult
+    func add(recipeID: UUID, user: User, text: String, now: Date) async throws -> CommentView {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { throw Abort(.unprocessableEntity, reason: texts.commentRequired) }
         guard text.count <= Self.maxLength else { throw Abort(.unprocessableEntity, reason: texts.commentTooLong) }
@@ -81,6 +82,8 @@ struct CommentService {
         comment.text = text
         comment.createdAt = now
         try await comment.create(on: db)
+        return CommentView(id: try comment.requireID(), userID: try user.requireID(), displayName: user.displayName, text: text,
+                           createdAt: now)
     }
 
     /// Deletes a comment.

@@ -20,6 +20,8 @@ struct OriginCheckMiddleware: AsyncMiddleware {
     /// - Returns: The response of `next`.
     /// - Throws: `Abort(.forbidden)` for a foreign or missing origin.
     func respond(to request: Request, chainingTo next: any AsyncResponder) async throws -> Response {
+        // The App API only accepts bearer tokens, never cookies, so a foreign site cannot act through it.
+        if request.isAPIRequest { return try await next.respond(to: request) }
         if request.method == .GET || request.method == .HEAD {
             return try await next.respond(to: request)
         }

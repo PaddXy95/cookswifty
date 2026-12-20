@@ -10,6 +10,8 @@ struct AdminUsersService {
     let texts: Texts
     /// Serializes admin changes, so two admins removing each other cannot both pass the last-admin check.
     var lock = AsyncLock()
+    /// Pending device sign-in codes, voided when an account is signed out or deleted.
+    var authCodes: AuthCodeStore? = nil
 
     /// All accounts, admins first, then by name.
     func list() async throws -> [User] {
@@ -38,6 +40,8 @@ struct AdminUsersService {
     func forceLogout(_ id: UUID) async throws {
         _ = try await find(id)
         try await WebSession.deleteAll(for: id, on: db)
+        try await APIToken.query(on: db).filter(\.$user.$id == id).delete()
+        await authCodes?.revokeAll(userID: id)
     }
 
     /// Deletes an account with its sessions and ratings; its recipes stay without creator.
@@ -49,6 +53,7 @@ struct AdminUsersService {
             try checkNotSelf(user, actorID)
             if user.isAdmin { try await checkRemovable(user) }
             try await WebSession.deleteAll(for: id, on: db)
+            await authCodes?.revokeAll(userID: id)
             try await user.delete(on: db)
         }
     }
@@ -73,6 +78,7 @@ struct AdminUsersService {
 extension Request {
     /// User administration for this request.
     var adminUsers: AdminUsersService {
-        AdminUsersService(db: db, adminSubjects: application.appConfig.adminSubjects, texts: texts, lock: application.accountLock)
+        AdminUsersService(db: db, adminSubjects: application.appConfig.adminSubjects, texts: texts, lock: application.accountLock,
+                          authCodes: application.authCodes)
     }
 }

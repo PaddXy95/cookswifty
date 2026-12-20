@@ -33,6 +33,15 @@ struct RecipeSummary: Sendable, Equatable {
     var servings: String? = nil
 }
 
+/// A recipe as its page shows it, for web and API.
+struct RecipeDetail: Sendable {
+    let recipe: Recipe
+    let creator: User?
+    let myStars: Int?
+    let comments: [CommentView]
+    let canDelete: Bool
+}
+
 /// The rules of the shared collection: validation, search, sorting, random pick and who may delete.
 struct RecipeService {
     let db: any Database
@@ -95,7 +104,7 @@ struct RecipeService {
     /// - Throws: 403 for anyone else, 404, database errors.
     func delete(_ id: UUID, by user: User) async throws -> String? {
         let recipe = try await find(id)
-        guard user.isAdmin || recipe.$createdBy.id == user.id else { throw Abort(.forbidden) }
+        guard Self.canDelete(recipe, by: user) else { throw Abort(.forbidden) }
         let image = recipe.imageFile
         try await recipe.delete(on: db)
         return image
@@ -132,6 +141,23 @@ struct RecipeService {
         }
         }
         return sorted.map(\.0)
+    }
+
+    /// Everything a recipe page shows to a viewer.
+    /// - Throws: 404, database errors.
+    func detail(_ id: UUID, viewer: User) async throws -> RecipeDetail {
+        let recipe = try await find(id)
+        let creator: User? = if let creatorID = recipe.$createdBy.id { try await User.find(creatorID, on: db) } else { nil }
+        let viewerID = try viewer.requireID()
+        return RecipeDetail(recipe: recipe, creator: creator,
+                            myStars: try await RatingService(db: db, texts: texts).stars(recipeID: id, userID: viewerID),
+                            comments: try await CommentService(db: db, texts: texts).list(recipeID: id),
+                            canDelete: Self.canDelete(recipe, by: viewer))
+    }
+
+    /// Whether someone may delete a recipe: its creator or an admin.
+    static func canDelete(_ recipe: Recipe, by user: User) -> Bool {
+        user.isAdmin || recipe.$createdBy.id == user.id
     }
 
     /// A random recipe among the search results.

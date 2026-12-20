@@ -28,6 +28,7 @@ admin.
 - [Configuration](docs/configuration.md)
 - [Single sign-on](docs/sso.md)
 - [Import](docs/import.md)
+- [App API](docs/app-api.md)
 - [Operations](docs/operations.md) (backup, logs)
 - [Releases](docs/releases.md)
 - [Development](docs/development.md)

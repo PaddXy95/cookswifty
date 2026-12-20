@@ -26,46 +26,11 @@ extension RecipesController {
             return try await uploadPage(req, error: texts.fileMissing, status: .unprocessableEntity)
         }
         let user = try req.currentUser
-        let userID = try user.requireID()
-        let jobs = req.application.importJobs
-        guard let id = await jobs.start(userID: userID, filename: file.filename, now: .now) else {
+        guard let id = try await req.importer.startJob(Data(file.data.readableBytesView), filename: file.filename, by: user,
+                                                       jobs: req.application.importJobs) else {
             return try await uploadPage(req, error: texts.importAlreadyRunning, status: .unprocessableEntity)
         }
-        let data = Data(file.data.readableBytesView)
-        let filename = file.filename
-        let app = req.application
-        let service = ImportService(db: app.db, texts: texts, images: app.images, fetcher: app.fetcher, logger: app.logger)
-        req.logger.info("File import by \(user.displayName) started: \(filename.logSafe) (\(data.count) bytes)")
-        Task {
-            await Self.runImport(id: id, data: data, filename: filename, userID: userID, service: service, jobs: jobs)
-        }
         return req.redirect(to: "/imports/\(id.uuidString)", redirectType: .normal)
-    }
-
-    /// Runs one import and records its progress and result.
-    static func runImport(id: UUID, data: Data, filename: String, userID: UUID, service: ImportService, jobs: ImportJobs) async {
-        let texts = service.texts
-        do {
-            guard let user = try await User.find(userID, on: service.db) else {
-                await jobs.update(id, .failed(texts.importFailed), now: .now)
-                return
-            }
-            let summary = try await service.importFile(data, filename: filename, by: user) { progress in
-                await jobs.update(id, .running(progress), now: .now)
-            }
-            await jobs.update(id, .finished(summary), now: .now)
-        } catch let error as ImportError {
-            service.logger.warning("File import of \(filename.logSafe) failed: \(error)")
-            let message = switch error {
-            case .unknownFormat: texts.fileUnknownFormat
-            case .tooLarge: texts.fileTooLarge
-            case .unreadable: texts.fileUnreadable
-            }
-            await jobs.update(id, .failed(message), now: .now)
-        } catch {
-            service.logger.error("File import of \(filename.logSafe) failed: \(String(describing: error))")
-            await jobs.update(id, .failed(texts.importFailed), now: .now)
-        }
     }
 
     private func job(_ req: Request) async throws -> ImportJob {

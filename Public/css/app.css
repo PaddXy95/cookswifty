@@ -343,3 +343,8 @@ a.recipe-hero { display: block; cursor: zoom-in; }
   animation: toast-out .4s ease-in 2.6s forwards; }
 @keyframes toast-out { to { opacity: 0; transform: translate(-50%, -8px); visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+
+/* Account: connected devices */
+.device-list { list-style: none; padding: 0; margin: 0 0 var(--space-4); max-width: 36rem; }
+.device-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 10px 14px; background: var(--surface); border-radius: var(--radius); margin-bottom: var(--space-2); }
+.device-list form { margin: 0; }
