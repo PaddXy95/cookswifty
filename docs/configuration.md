@@ -19,7 +19,7 @@ message naming the variable.
 | `TOKEN_KEY_FILE` | – | Instead of `TOKEN_KEY`: a file holding the key. |
 | `DATABASE_PATH` | `/data/cookswifty.sqlite` | SQLite database. |
 | `DATA_DIR` | folder of `DATABASE_PATH` | Images (`images/`) and the generated key. |
-| `HOST` / `PORT` | `0.0.0.0` / `8080` | Where the server listens. |
+| `HOST` / `PORT` | `0.0.0.0` / `8080` | Where the server listens (always `127.0.0.1` while the development login is on). |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `notice`, `warning`, `error`. `info` logs starts, sign-ins, new accounts, admin actions and recipe changes; `debug` adds every request, ratings and comments. |
 | `DEV_LOGIN_SUBJECT` | – | Development only, see [Development](development.md). Only works with `--env development` and a `PUBLIC_URL` on localhost. |
 

@@ -191,6 +191,16 @@ struct LoginTests {
         }
     }
 
+    @Test func devLoginOnlyListensOnLoopback() {
+        var config = AppConfig.testing
+        config.host = "0.0.0.0"
+        config.devLoginSubject = "dev"
+        #expect(DevLoginController.listenHost(environment: .development, config: config) == "127.0.0.1")
+        #expect(DevLoginController.listenHost(environment: .production, config: config) == "0.0.0.0")
+        config.devLoginSubject = nil
+        #expect(DevLoginController.listenHost(environment: .development, config: config) == "0.0.0.0")
+    }
+
     @Test func devLoginNeedsALocalPublicURL() {
         var config = AppConfig.testing
         config.devLoginSubject = "dev"

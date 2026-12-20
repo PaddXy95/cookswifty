@@ -38,7 +38,7 @@ func configure(_ app: Application, config: AppConfig, oidcProvider: (any OIDCPro
     app.middleware.use(app.sessions.middleware)
     _ = app.accountLock
 
-    app.http.server.configuration.hostname = config.host
+    app.http.server.configuration.hostname = DevLoginController.listenHost(environment: app.environment, config: config)
     app.http.server.configuration.port = config.port
 
     if config.databasePath == ":memory:" {
