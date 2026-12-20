@@ -209,6 +209,7 @@ extension Texts {
         shareEnd: "Stop sharing",
         shareEndConfirm: "Disable the link? Anyone who has it can no longer see the recipe.",
         shareLinkLabel: "Link to the recipe",
-        sharedFooter: "Shared with CookSwifty"
+        sharedFooter: "Shared with CookSwifty",
+        importURLBusy: "A recipe is already being loaded from a web address. Please try again in a moment."
     ))
 }

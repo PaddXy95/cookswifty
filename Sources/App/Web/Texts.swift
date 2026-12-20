@@ -258,6 +258,8 @@ struct TextsData: Sendable {
     let shareLinkLabel: String
     let sharedFooter: String
 
+    let importURLBusy: String
+
     // MARK: end of texts (new texts go above this line)
 }
 

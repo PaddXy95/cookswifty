@@ -162,9 +162,10 @@ struct RecipeService {
         if let token = recipe.shareToken { return token }
         var generator = SystemRandomNumberGenerator()
         let token = base64URL(Data((0..<16).map { _ in UInt8.random(in: .min ... .max, using: &generator) }))
-        recipe.shareToken = token
-        try await recipe.save(on: db)
-        return token
+        // Only sets a key when none is there, so two people sharing at once get the same link.
+        try await Recipe.query(on: db).filter(\.$id == id).filter(\.$shareToken == nil).set(\.$shareToken, to: token).update()
+        guard let stored = try await Recipe.find(id, on: db)?.shareToken else { throw Abort(.notFound) }
+        return stored
     }
 
     /// Ends a recipe's public link.

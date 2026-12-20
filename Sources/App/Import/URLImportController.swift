@@ -15,7 +15,7 @@ extension RecipesController {
         do {
             proposal = try await req.importer.proposal(for: raw, by: try req.currentUser)
         } catch let error as ProposalError {
-            return try await HTMLResponse(status: .unprocessableEntity,
+            return try await HTMLResponse(status: error == .busy ? .tooManyRequests : .unprocessableEntity,
                                           ImportURLPage(nav: try await req.nav(.newRecipe), url: raw, error: error.message(texts), texts: texts))
                 .encodeResponse(for: req)
         }

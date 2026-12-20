@@ -15,6 +15,8 @@ struct ImportProposal: Sendable {
 /// Why a web address gave no proposal.
 enum ProposalError: Error, Equatable {
     case addressInvalid, addressNotAllowed, pageTooLarge, pageUnreachable, noRecipeFound
+    /// The person has a web-address import running, or the server is busy with others.
+    case busy
 }
 
 extension ImportService {
@@ -25,6 +27,20 @@ extension ImportService {
     ///   - user: Who asks (for the log).
     /// - Throws: `ProposalError`, database errors.
     func proposal(for address: String, by user: User) async throws -> ImportProposal {
+        guard let gate = proposalGate else { return try await loadProposal(for: address, by: user) }
+        let userID = try user.requireID()
+        guard await gate.enter(userID) else { throw ProposalError.busy }
+        do {
+            let proposal = try await loadProposal(for: address, by: user)
+            await gate.leave(userID)
+            return proposal
+        } catch {
+            await gate.leave(userID)
+            throw error
+        }
+    }
+
+    private func loadProposal(for address: String, by user: User) async throws -> ImportProposal {
         let raw = address.trimmingCharacters(in: .whitespacesAndNewlines)
         let normalized = raw.contains("://") || raw.isEmpty ? raw : "https://\(raw)"
         guard let url = URL(string: normalized), let host = url.host, !host.isEmpty else { throw ProposalError.addressInvalid }
@@ -63,7 +79,7 @@ extension ImportService {
         guard let id = await jobs.start(userID: userID, filename: filename, now: .now) else { return nil }
         logger.info("File import by \(user.displayName) started: \(filename.logSafe) (\(data.count) bytes)")
         let service = self
-        Task {
+        Task.detached {
             await service.runJob(id: id, data: data, filename: filename, userID: userID, jobs: jobs)
         }
         return id
@@ -104,6 +120,7 @@ extension ProposalError {
         case .pageTooLarge: texts.pageTooLarge
         case .pageUnreachable: texts.pageUnreachable
         case .noRecipeFound: texts.noRecipeFound
+        case .busy: texts.importURLBusy
         }
     }
 
@@ -115,6 +132,7 @@ extension ProposalError {
         case .pageTooLarge: "page_too_large"
         case .pageUnreachable: "page_unreachable"
         case .noRecipeFound: "no_recipe_found"
+        case .busy: "too_many_requests"
         }
     }
 }

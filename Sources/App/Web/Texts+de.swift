@@ -209,6 +209,7 @@ extension Texts {
         shareEnd: "Teilen beenden",
         shareEndConfirm: "Den Link ungültig machen? Wer ihn hat, sieht das Rezept danach nicht mehr.",
         shareLinkLabel: "Link zum Rezept",
-        sharedFooter: "Geteilt mit CookSwifty"
+        sharedFooter: "Geteilt mit CookSwifty",
+        importURLBusy: "Gerade lädt schon ein Rezept von einer Web-Adresse. Bitte versuch es gleich noch einmal."
     ))
 }

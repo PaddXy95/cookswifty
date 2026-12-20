@@ -6,6 +6,8 @@ import Vapor
 /// One-time codes of the device sign-in: valid 60 seconds, redeemable once, only with the PKCE verifier.
 actor AuthCodeStore {
     static let lifetime: TimeInterval = 60
+    /// Pending codes per person; a new one replaces the oldest.
+    static let maxPerUser = 5
 
     private struct Pending {
         let userID: UUID
@@ -19,10 +21,17 @@ actor AuthCodeStore {
     /// A new code for a confirmed device.
     func issue(userID: UUID, challenge: String, deviceName: String, now: Date = .now) -> String {
         pending = pending.filter { $0.value.expiresAt > now }
+        let own = pending.filter { $0.value.userID == userID }.sorted { $0.value.expiresAt < $1.value.expiresAt }
+        for (code, _) in own.prefix(max(0, own.count - Self.maxPerUser + 1)) { pending[code] = nil }
         var generator = SystemRandomNumberGenerator()
         let code = base64URL(Data((0..<32).map { _ in UInt8.random(in: .min ... .max, using: &generator) }))
         pending[code] = Pending(userID: userID, challenge: challenge, deviceName: deviceName, expiresAt: now.addingTimeInterval(Self.lifetime))
         return code
+    }
+
+    /// How many codes of a person are pending.
+    func pendingCount(userID: UUID) -> Int {
+        pending.values.filter { $0.userID == userID }.count
     }
 
     /// Voids all pending codes of a person (signed out by an admin or deleted).

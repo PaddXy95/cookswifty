@@ -26,7 +26,7 @@ extension RecipesController {
             return try await uploadPage(req, error: texts.fileMissing, status: .unprocessableEntity)
         }
         let user = try req.currentUser
-        guard let id = try await req.importer.startJob(Data(file.data.readableBytesView), filename: file.filename, by: user,
+        guard let id = try await req.backgroundImporter.startJob(Data(file.data.readableBytesView), filename: file.filename, by: user,
                                                        jobs: req.application.importJobs) else {
             return try await uploadPage(req, error: texts.importAlreadyRunning, status: .unprocessableEntity)
         }
