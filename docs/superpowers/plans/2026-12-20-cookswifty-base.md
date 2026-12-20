@@ -15,7 +15,7 @@ Sichtbare Texte kommen aus einer Texttabelle `Texts` mit einer Instanz je Sprach
 2.0.11 vendored), OIDCKit 0.1.0, Swift Testing, Docker, GitHub Actions.
 
 **Spec:** `docs/superpowers/specs/2026-12-20-recipe-app-design.md` (Teil 2, ohne „Import“ und „App-API“). Plan 2 von 4.
-Vorbild-Code: WatchSwifty unter `/Users/patrickmeindl/Developer/watchswifty` (im Folgenden „WS“).
+Vorbild-Code: WatchSwifty unter `../watchswifty` (im Folgenden „WS“).
 
 ## Global Constraints
 
