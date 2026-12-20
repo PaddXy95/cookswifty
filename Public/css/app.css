@@ -280,3 +280,13 @@ td .actions form { display: inline; }
 .step { min-width: var(--tap); min-height: var(--tap); width: var(--tap); height: var(--tap); padding: 0; border-radius: 22px; font-size: 1.25rem; line-height: 1; background: var(--surface-2); }
 .step:disabled { opacity: .4; }
 .qty { font-weight: 700; }
+
+/* Wide screens: tiles side by side at their natural width, the servings stepper compact */
+@media (min-width: 48rem) {
+  .tiles { display: flex; flex-wrap: wrap; max-width: none; }
+  .tile { min-width: 8rem; }
+  .tile.servings { grid-column: auto; }
+  .stepper { gap: var(--space-2); }
+  .stepper .tile-value { flex: none; min-width: 4.5rem; }
+  .step { width: 36px; height: 36px; min-width: 36px; min-height: 36px; border-radius: 18px; font-size: 1.125rem; }
+}
