@@ -1,0 +1,154 @@
+import Fluent
+import Foundation
+import Logging
+import Vapor
+
+/// What an import did (spec „Zusammenfassung“).
+struct ImportSummary: Sendable, Equatable {
+    struct Created: Sendable, Equatable {
+        let id: UUID
+        let title: String
+    }
+
+    struct Failed: Sendable, Equatable {
+        let title: String
+        let reason: String
+    }
+
+    struct Note: Sendable, Equatable {
+        let title: String
+        let note: ImportNote
+    }
+
+    var created: [Created] = []
+    /// Titles of duplicates that were left out.
+    var skipped: [String] = []
+    var failed: [Failed] = []
+    var notes: [Note] = []
+}
+
+/// Creates recipes from imports: duplicates, images, the importer's own stars, comments by matching user name.
+struct ImportService {
+    /// At most this many image addresses are tried per recipe.
+    static let maxImageAttempts = 3
+    let db: any Database
+    let texts: Texts
+    let images: ImageStore
+    let fetcher: SafeFetcher
+    let logger: Logger
+
+    /// Imports every recipe of a file.
+    /// - Parameters:
+    ///   - data: The uploaded file.
+    ///   - filename: Its name (for the log).
+    ///   - user: The importer.
+    /// - Returns: What was created, skipped, failed and not taken over.
+    /// - Throws: `ImportError` when the file cannot be read; database errors.
+    func importFile(_ data: Data, filename: String, by user: User) async throws -> ImportSummary {
+        let recipes = try ImportFile.read(data, filename: filename)
+        let users = try await User.query(on: db).all()
+        var byUsername: [String: User] = [:]
+        for candidate in users {
+            if let name = candidate.username?.lowercased(), !name.isEmpty, byUsername[name] == nil { byUsername[name] = candidate }
+        }
+        var summary = ImportSummary()
+        for recipe in recipes {
+            try await importOne(recipe, single: recipes.count == 1, by: user, users: byUsername, into: &summary)
+        }
+        logger.info("Import by \(user.displayName) from \(filename): \(summary.created.count) created, \(summary.skipped.count) skipped, \(summary.failed.count) failed")
+        return summary
+    }
+
+    /// The recipe an import would duplicate: same source address, or without one the same title (any case).
+    /// - Parameters:
+    ///   - sourceURL: The source address, if any.
+    ///   - title: The title.
+    /// - Returns: The existing recipe, or nil.
+    func existing(sourceURL: String?, title: String) async throws -> Recipe? {
+        if let sourceURL, !sourceURL.isEmpty {
+            return try await Recipe.query(on: db).filter(\.$sourceURL == sourceURL).first()
+        }
+        let key = title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return try await Recipe.query(on: db).filter(\.$titleKey == key).first()
+    }
+
+    /// Loads the first usable image of a list of addresses.
+    /// - Parameter urls: The addresses, best first.
+    /// - Returns: The stored file name, or nil when none worked.
+    func downloadImage(_ urls: [URL]) async -> String? {
+        for url in urls.prefix(Self.maxImageAttempts) {
+            do {
+                let (_, response) = try await fetcher.fetch(url, maxBytes: ImageStore.maxBytes)
+                return try images.save(response.body, texts: texts)
+            } catch {
+                logger.warning("Import image \(url.host ?? "?") failed: \(String(describing: error))")
+            }
+        }
+        return nil
+    }
+
+    private func importOne(_ imported: ImportedRecipe, single: Bool, by user: User, users: [String: User],
+                           into summary: inout ImportSummary) async throws {
+        let title = imported.input.title
+        if try await existing(sourceURL: imported.input.sourceURL, title: title) != nil {
+            summary.skipped.append(title)
+            return
+        }
+        do {
+            _ = try RecipeService.validate(imported.input, texts: texts)
+        } catch let error as any AbortError {
+            summary.failed.append(.init(title: title, reason: error.reason))
+            return
+        }
+        var notes = imported.notes
+        var imageFile: String?
+        if let data = imported.imageData {
+            imageFile = try? images.save(data, texts: texts)
+            if imageFile == nil { notes.append(.imageMissing) }
+        } else if !imported.imageURLs.isEmpty {
+            if single { imageFile = await downloadImage(imported.imageURLs) }
+            if imageFile == nil { notes.append(.imageMissing) }
+        } else if imported.expectsImage {
+            notes.append(.imageMissing)
+        }
+
+        let recipe: Recipe
+        do {
+            recipe = try await RecipeService(db: db, texts: texts).create(imported.input, by: user, imageFile: imageFile)
+        } catch {
+            if let imageFile { images.delete(imageFile) }
+            if let abort = error as? any AbortError {
+                summary.failed.append(.init(title: title, reason: abort.reason))
+                return
+            }
+            throw error
+        }
+        let id = try recipe.requireID()
+        if let createdAt = imported.createdAt {
+            recipe.createdAt = createdAt
+            try await recipe.save(on: db)
+        }
+        if let stars = imported.stars {
+            try await RatingService(db: db, texts: texts).set(recipeID: id, user: user, stars: stars)
+        }
+        let comments = CommentService(db: db, texts: texts)
+        for comment in imported.comments {
+            guard let name = comment.username, let author = users[name.lowercased()] else {
+                notes.append(.commentWithoutAccount(comment.username ?? "?"))
+                continue
+            }
+            try await comments.add(recipeID: id, user: author, text: String(comment.text.prefix(CommentService.maxLength)),
+                                   now: comment.createdAt ?? .now)
+        }
+        summary.created.append(.init(id: id, title: title))
+        summary.notes += notes.map { ImportSummary.Note(title: title, note: $0) }
+        logger.debug("Imported recipe \(title)")
+    }
+}
+
+extension Request {
+    /// Import rules for this request.
+    var importer: ImportService {
+        ImportService(db: db, texts: texts, images: application.images, fetcher: application.fetcher, logger: logger)
+    }
+}

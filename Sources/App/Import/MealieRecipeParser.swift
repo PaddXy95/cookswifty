@@ -99,7 +99,8 @@ enum MealieRecipeParser {
             return ImportedComment(username: user?["username"] as? String, text: text,
                                    createdAt: date(comment["createdAt"] ?? comment["created_at"]))
         }
-        return ImportedRecipe(input: input, createdAt: date(value("createdAt")) ?? date(value("dateAdded")), stars: stars,
+        let hasImage = !((value("image") as? String)?.trimmingCharacters(in: .whitespaces).isEmpty ?? true)
+        return ImportedRecipe(input: input, expectsImage: hasImage, createdAt: date(value("createdAt")) ?? date(value("dateAdded")), stars: stars,
                               comments: comments, notes: notes)
     }
 

@@ -1,0 +1,128 @@
+@testable import App
+import Fluent
+import Vapor
+import Foundation
+import Testing
+
+@Suite("ImportService")
+struct ImportServiceTests {
+    func service(_ app: Application, getter: FakeGetter = FakeGetter()) -> ImportService {
+        ImportService(db: app.db, texts: .de, images: app.images, fetcher: SafeFetcher(resolver: FakeResolver(), getter: getter),
+                      logger: app.logger)
+    }
+
+    func mealie(_ name: String, slug: String, edit: (inout [String: Any]) -> Void = { _ in }) throws -> Data {
+        var object = try #require(try JSONSerialization.jsonObject(with: try fixture("mealie-camel", "json")) as? [String: Any])
+        object["name"] = name
+        object["slug"] = slug
+        object["orgURL"] = "https://test.example/\(slug)"
+        edit(&object)
+        return try JSONSerialization.data(withJSONObject: object)
+    }
+
+    func bulk() throws -> Data {
+        try makeZip([
+            ("recipes/a/a.json", try mealie("Alpha", slug: "a")), ("recipes/a/images/original.webp", ImageBytes.webp),
+            ("recipes/b/b.json", try mealie("Beta", slug: "b")),
+        ])
+    }
+
+    @Test func importsMealieBulkWithImagesStarsAndComments() async throws {
+        try await withTestApp { app in
+            let importer = try await createUser(app, subject: "p", name: "Patrick")
+            let anna = try await createUser(app, subject: "a", name: "Anna")
+            let summary = try await service(app).importFile(try bulk(), filename: "export.zip", by: importer)
+            #expect(summary.created.map(\.title).sorted() == ["Alpha", "Beta"])
+            #expect(summary.skipped.isEmpty)
+            #expect(summary.failed.isEmpty)
+            let alpha = try #require(try await Recipe.query(on: app.db).filter(\.$title == "Alpha").first())
+            #expect(alpha.imageFile?.hasSuffix(".webp") == true)
+            #expect(alpha.createdAt == MealieRecipeParser.date("2025-03-01T18:30:00"))
+            let comments = try await CommentService(db: app.db, texts: .de).list(recipeID: try alpha.requireID())
+            #expect(comments.map(\.text) == ["Super lecker!"])
+            #expect(comments.first?.userID == anna.id)
+            #expect(comments.first?.createdAt == MealieRecipeParser.date("2025-04-02T19:00:00"))
+            #expect(summary.notes.contains(ImportSummary.Note(title: "Alpha", note: .commentWithoutAccount("unbekannt"))))
+            #expect(summary.notes.contains(ImportSummary.Note(title: "Beta", note: .imageMissing)))
+        }
+    }
+
+    @Test func starsAreTheImportersOwn() async throws {
+        try await withTestApp { app in
+            let importer = try await createUser(app, subject: "p", name: "Patrick")
+            let other = try await createUser(app, subject: "a", name: "Anna")
+            _ = try await service(app).importFile(try mealie("Alpha", slug: "a"), filename: "a.json", by: importer)
+            let recipe = try #require(try await Recipe.query(on: app.db).first())
+            let ratings = RatingService(db: app.db, texts: .de)
+            let mine = try await ratings.stars(recipeID: try recipe.requireID(), userID: try importer.requireID())
+            let theirs = try await ratings.stars(recipeID: try recipe.requireID(), userID: try other.requireID())
+            #expect(mine == 4)
+            #expect(theirs == nil)
+        }
+    }
+
+    @Test func secondImportSkipsEverything() async throws {
+        try await withTestApp { app in
+            let importer = try await createUser(app)
+            _ = try await service(app).importFile(try bulk(), filename: "export.zip", by: importer)
+            let again = try await service(app).importFile(try bulk(), filename: "export.zip", by: importer)
+            #expect(again.created.isEmpty)
+            #expect(again.skipped.sorted() == ["Alpha", "Beta"])
+            #expect(try await Recipe.query(on: app.db).count() == 2)
+            #expect(try await RecipeComment.query(on: app.db).count() == 2)
+        }
+    }
+
+    @Test func duplicateByTitleWithoutSource() async throws {
+        try await withTestApp { app in
+            let importer = try await createUser(app)
+            _ = try await RecipeService(db: app.db, texts: .de).create(RecipeInput(title: "alpha"), by: importer, imageFile: nil)
+            let data = try mealie("Alpha", slug: "a") { $0["orgURL"] = nil }
+            let summary = try await service(app).importFile(data, filename: "a.json", by: importer)
+            #expect(summary.skipped == ["Alpha"])
+            let other = try await service(app).existing(sourceURL: "https://elsewhere.example/x", title: "ALPHA")
+            #expect(other == nil)
+            let byTitle = try await service(app).existing(sourceURL: nil, title: "ALPHA")
+            #expect(byTitle?.title == "alpha")
+        }
+    }
+
+    @Test func invalidRecipeFailsOthersContinue() async throws {
+        try await withTestApp { app in
+            let importer = try await createUser(app)
+            let zip = try makeZip([("recipes/a/a.json", try mealie(String(repeating: "x", count: 300), slug: "a")),
+                                   ("recipes/b/b.json", try mealie("Beta", slug: "b"))])
+            let summary = try await service(app).importFile(zip, filename: "x.zip", by: importer)
+            #expect(summary.created.map(\.title) == ["Beta"])
+            #expect(summary.failed.count == 1)
+            #expect(summary.failed.first?.reason.isEmpty == false)
+        }
+    }
+
+    @Test func singleSchemaJSONDownloadsImage() async throws {
+        try await withTestApp { app in
+            let importer = try await createUser(app)
+            let getter = FakeGetter()
+            getter.set("https://test.example/p.jpg", headers: ["content-type": "image/jpeg"], body: ImageBytes.jpeg)
+            let json = #"{"@type":"Recipe","name":"Pfannkuchen","image":"https://test.example/p.jpg","recipeInstructions":"Backen."}"#
+            let summary = try await service(app, getter: getter).importFile(Data(json.utf8), filename: "p.json", by: importer)
+            #expect(summary.created.count == 1)
+            let recipe = try #require(try await Recipe.query(on: app.db).first())
+            #expect(recipe.imageFile?.hasSuffix(".jpg") == true)
+            #expect(summary.notes.isEmpty)
+        }
+    }
+
+    @Test func imageDownloadFailureIsNoted() async throws {
+        try await withTestApp { app in
+            let importer = try await createUser(app)
+            let getter = FakeGetter()
+            getter.set("https://test.example/p.jpg", body: ImageBytes.html)
+            let json = #"{"@type":"Recipe","name":"Pfannkuchen","image":"https://test.example/p.jpg","totalTime":"ewig"}"#
+            let summary = try await service(app, getter: getter).importFile(Data(json.utf8), filename: "p.json", by: importer)
+            #expect(summary.created.count == 1)
+            #expect(summary.notes == [ImportSummary.Note(title: "Pfannkuchen", note: .timeUnreadable),
+                                      ImportSummary.Note(title: "Pfannkuchen", note: .imageMissing)])
+        }
+    }
+}
