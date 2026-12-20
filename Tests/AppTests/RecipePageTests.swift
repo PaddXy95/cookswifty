@@ -52,6 +52,8 @@ struct RecipePageTests {
             try await RatingService(db: app.db, texts: .de).set(recipeID: recipe.requireID(), user: user, stars: 3)
             let page = try await browserGet(app, "/recipes/\(try recipe.requireID())", headers: headers)
             #expect(page.body.components(separatedBy: #"id="my-rating""#).count == 2)
+            #expect(page.body.contains(#"id="my-rating" class="tile my-rating""#))
+            #expect(page.body.contains(#"aria-label="\#(Texts.de.clearRating)""#))
             #expect(!page.body.contains(#"<span class="tile-label">\#(Texts.de.ratingLabel)</span>"#))
             #expect(!page.body.contains(Texts.de.myStars(3)))
             let rating = try #require(page.body.range(of: #"id="my-rating""#))

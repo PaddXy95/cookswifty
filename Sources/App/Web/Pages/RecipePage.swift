@@ -58,10 +58,6 @@ struct RecipePage: HTML {
                     p(.class("recipe-description")) { description }
                 }
                 tiles
-                section(.class("ratings")) {
-                    h2(.class("visually-hidden")) { texts.ratingsTitle }
-                    myRating
-                }
                 input(.type(.radio), .name("recipe-tab"), .id("tab-ingredients"), .class("tab-radio"), .checked)
                 input(.type(.radio), .name("recipe-tab"), .id("tab-steps"), .class("tab-radio"))
                 div(.class("tabs")) {
@@ -116,6 +112,7 @@ struct RecipePage: HTML {
             if let minutes = recipe.displayMinutes {
                 tile(texts.timeLabel) { texts.minutes(minutes) }
             }
+            myRating
         }
         if let source = recipe.sourceURL {
             p(.class("recipe-source")) {
