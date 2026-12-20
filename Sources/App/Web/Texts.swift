@@ -138,6 +138,12 @@ struct Texts: Sendable {
     let lastAdmin: String
     let adminBySubject: String
 
+    // MARK: Redesign
+    let timeLabel: String
+    let ratingLabel: String
+    let photo: String
+    let changePhoto: String
+
     /// The texts of a language.
     /// - Parameter language: The language.
     /// - Returns: `de` or `en`.

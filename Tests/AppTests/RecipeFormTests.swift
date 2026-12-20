@@ -49,6 +49,8 @@ struct RecipeFormTests {
             #expect(page.body.contains(#"accept="image/jpeg,image/png,image/webp""#))
             #expect(page.body.contains(Texts.de.headingHint))
             #expect(page.body.contains(#"inputmode="numeric""#))
+            #expect(page.body.contains(#"id="image-input""#))
+            #expect(page.body.contains("/js/form.js"))
         }
     }
 

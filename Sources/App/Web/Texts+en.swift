@@ -111,6 +111,10 @@ extension Texts {
         confirmDeleteUser: { "Delete \($0)'s account? Ratings and comments are lost, recipes stay." },
         notYourself: "This is not possible for your own account.",
         lastAdmin: "The last admin cannot be removed.",
-        adminBySubject: "This account is always an admin through ADMIN_SUBJECTS."
+        adminBySubject: "This account is always an admin through ADMIN_SUBJECTS.",
+        timeLabel: "Time",
+        ratingLabel: "Rating",
+        photo: "Add photo",
+        changePhoto: "Change photo"
     )
 }

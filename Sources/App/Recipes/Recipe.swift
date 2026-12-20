@@ -26,6 +26,13 @@ final class Recipe: Model, @unchecked Sendable {
 
     init() {}
 
+    /// Total time, or preparation plus cooking when no total is given; nil without times.
+    var displayMinutes: Int? {
+        if let totalMinutes { return totalMinutes }
+        guard prepMinutes != nil || cookMinutes != nil else { return nil }
+        return (prepMinutes ?? 0) + (cookMinutes ?? 0)
+    }
+
     /// Copies validated input into the stored fields, including the derived search and sort keys.
     /// - Parameter input: Validated input.
     func apply(_ input: RecipeInput) {

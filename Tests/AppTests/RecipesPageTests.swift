@@ -59,8 +59,32 @@ struct RecipesPageTests {
             try await seedRecipe(app, title: "Brot", by: user)
             let page = try await browserGet(app, "/?q=br&sort=title", headers: headers)
             #expect(page.body.contains(#"value="br""#))
-            #expect(page.body.contains(#"<option value="title" selected"#))
+            #expect(page.body.contains(#"<input type="radio" name="sort" value="title" checked"#))
             #expect(page.body.contains(#"href="/random?q=br""#))
+        }
+    }
+
+    @Test func headerHasRandomAndNewRecipe() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            let (headers, user) = try await signedIn(app, fake)
+            let recipe = try await seedRecipe(app, title: "Brot", by: user)
+            let page = try await browserGet(app, "/recipes/\(try recipe.requireID())", headers: headers)
+            #expect(page.body.contains(#"class="site-header""#))
+            #expect(page.body.contains(#"aria-label="\#(Texts.de.random)" href="/random""#))
+            #expect(page.body.contains(#"href="/recipes/new""#))
+        }
+    }
+
+    @Test func cardShowsTimeAndServings() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            let (headers, user) = try await signedIn(app, fake)
+            let input = RecipeInput(title: "Dal", servings: "4", prepMinutes: 20, cookMinutes: 45)
+            _ = try await RecipeService(db: app.db, texts: .de).create(input, by: user, imageFile: nil)
+            let page = try await browserGet(app, "/", headers: headers)
+            #expect(page.body.contains(Texts.de.minutes(65)))
+            #expect(page.body.contains(">4<"))
         }
     }
 

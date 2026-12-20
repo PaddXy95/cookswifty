@@ -1,11 +1,15 @@
 import Elementary
 import Foundation
 
-/// A recipe: image, facts, ingredients, numbered steps, the action bar (with keep-screen-on) and the ratings.
+/// A recipe: image banner with the content sheet over its edge, title with the actions (keep screen on, edit, another
+/// one; fixed to the bottom on phones), tiles for servings, time and rating, then ingredients and steps (tabs on phones,
+/// side by side on wide screens), the ratings and delete.
 struct RecipePage: HTML {
     let nav: NavContext
     let recipe: Recipe
     let ratings: RatingsBlock
+    let averageStars: Double?
+    let ratingCount: Int
     let canDelete: Bool
     let hasOthers: Bool
     let texts: Texts
@@ -27,16 +31,36 @@ struct RecipePage: HTML {
         return result
     }
 
+    /// Step sections with the number their first step continues from.
+    private var numbered: [(heading: String?, items: [String], start: Int)] {
+        var next = 1
+        return sections(recipe.instructions).map { heading, items in
+            defer { next += items.count }
+            return (heading, items, next)
+        }
+    }
+
+    private var stepCount: Int { recipe.instructions.filter { !$0.isHeading }.count }
+
     var body: some HTML {
         PageLayout(title: recipe.title, nav: nav, texts: texts) {
-            article(.class("recipe")) {
-                if let image = recipe.imageFile {
-                    img(.class("recipe-image"), .src("/images/\(image)"), .alt(""))
+            if let image = recipe.imageFile {
+                div(.class("recipe-hero")) { img(.class("recipe-image"), .src("/images/\(image)"), .alt("")) }
+            }
+            article(.class("recipe-sheet recipe")) {
+                div(.class("recipe-title")) {
+                    h1 { recipe.title }
+                    actionBar
                 }
-                h1 { recipe.title }
-                facts
                 if let description = recipe.descriptionText {
                     p(.class("recipe-description")) { description }
+                }
+                tiles
+                input(.type(.radio), .name("recipe-tab"), .id("tab-ingredients"), .class("tab-radio"), .checked)
+                input(.type(.radio), .name("recipe-tab"), .id("tab-steps"), .class("tab-radio"))
+                div(.class("tabs")) {
+                    label(.for("tab-ingredients")) { texts.ingredients }
+                    label(.for("tab-steps")) { "\(texts.steps) · \(stepCount)" }
                 }
                 div(.class("recipe-columns")) {
                     section(.class("ingredients")) {
@@ -53,12 +77,13 @@ struct RecipePage: HTML {
                         for part in numbered {
                             if let heading = part.heading { h3 { heading } }
                             if !part.items.isEmpty {
-                                ol(.custom(name: "start", value: String(part.start))) { for item in part.items { li { item } } }
+                                ol(.custom(name: "start", value: String(part.start)), .style("counter-reset: step \(part.start - 1)")) {
+                                    for item in part.items { li { item } }
+                                }
                             }
                         }
                     }
                 }
-                actionBar
             }
             ratings
             if canDelete {
@@ -72,47 +97,51 @@ struct RecipePage: HTML {
         }
     }
 
-    /// Step sections with the number their first step continues from.
-    private var numbered: [(heading: String?, items: [String], start: Int)] {
-        var next = 1
-        return sections(recipe.instructions).map { heading, items in
-            defer { next += items.count }
-            return (heading, items, next)
+    @HTMLBuilder private var tiles: some HTML {
+        div(.class("tiles")) {
+            if let servings = recipe.servings {
+                tile(texts.servings) { servings }
+            }
+            if let minutes = recipe.displayMinutes {
+                tile(texts.timeLabel) { texts.minutes(minutes) }
+            }
+            tile(texts.ratingLabel) {
+                if let averageStars {
+                    "★ \(texts.number(averageStars, fractionDigits: 1)) (\(ratingCount))"
+                } else {
+                    texts.noRating
+                }
+            }
+        }
+        if let source = recipe.sourceURL {
+            p(.class("recipe-source")) {
+                "\(texts.source): "
+                a(.href(source), .target(.blank), .rel("noopener noreferrer")) { URL(string: source)?.host ?? source }
+            }
         }
     }
 
-    @HTMLBuilder private var facts: some HTML {
-        let entries: [(String, String)] = [
-            recipe.servings.map { (texts.servings, $0) },
-            recipe.prepMinutes.map { (texts.prepTime, texts.minutes($0)) },
-            recipe.cookMinutes.map { (texts.cookTime, texts.minutes($0)) },
-            recipe.totalMinutes.map { (texts.totalTime, texts.minutes($0)) },
-        ].compactMap { $0 }
-        if !entries.isEmpty || recipe.sourceURL != nil {
-            div(.class("recipe-meta")) {
-                for (label, value) in entries {
-                    span { "\(label): \(value)" }
-                }
-                if let source = recipe.sourceURL {
-                    span {
-                        "\(texts.source): "
-                        a(.href(source), .target(.blank), .rel("noopener noreferrer")) { URL(string: source)?.host ?? source }
-                    }
-                }
-            }
+    private func tile(_ label: String, @HTMLBuilder value: () -> some HTML) -> some HTML {
+        div(.class("tile")) {
+            span(.class("tile-label")) { label }
+            span(.class("tile-value")) { value() }
         }
     }
 
     @HTMLBuilder private var actionBar: some HTML {
         div(.class("recipe-bar")) {
-            label(.id("wake-lock"), .class("checkbox"), .hidden) {
+            label(.id("wake-lock"), .class("switch"), .hidden) {
+                Icon(name: .screen, size: 18)
+                span { texts.keepScreenOn }
                 input(.type(.checkbox))
-                texts.keepScreenOn
             }
-            a(.class("button"), .href("/recipes/\(id)/edit")) { texts.edit }
+            a(.class("button"), .href("/recipes/\(id)/edit"), .custom(name: "aria-label", value: texts.edit)) {
+                Icon(name: .edit, size: 18)
+                span(.class("wide-label")) { texts.edit }
+            }
             if hasOthers {
-                a(.class("button"), .href("/random?not=\(id)"), .custom(name: "aria-label", value: texts.anotherOne)) {
-                    "🎲"
+                a(.class("button primary"), .href("/random?not=\(id)"), .custom(name: "aria-label", value: texts.anotherOne)) {
+                    Icon(name: .dice, size: 18)
                     span(.class("wide-label")) { texts.anotherOne }
                 }
             }

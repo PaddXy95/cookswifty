@@ -28,6 +28,9 @@ struct RecipeSummary: Sendable, Equatable {
     let averageStars: Double?
     let ratingCount: Int
     let createdAt: Date
+    /// Total time, or preparation plus cooking when no total is given.
+    var minutes: Int? = nil
+    var servings: String? = nil
 }
 
 /// The rules of the shared collection: validation, search, sorting, random pick and who may delete.
@@ -117,7 +120,7 @@ struct RecipeService {
             let stat = stats[id]
             return (RecipeSummary(id: id, title: recipe.title, imageFile: recipe.imageFile,
                                   averageStars: stat.map { Double($0.sum) / Double($0.count) }, ratingCount: stat?.count ?? 0,
-                                  createdAt: recipe.createdAt), recipe.titleKey)
+                                  createdAt: recipe.createdAt, minutes: recipe.displayMinutes, servings: recipe.servings), recipe.titleKey)
         }
         let sorted: [(RecipeSummary, String)] = switch sort {
         case .newest: summaries.sorted { $0.0.createdAt > $1.0.createdAt }

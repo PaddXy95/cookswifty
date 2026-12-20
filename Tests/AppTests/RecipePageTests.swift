@@ -30,7 +30,8 @@ struct RecipePageTests {
             #expect(page.body.contains("<li>200 g Mehl</li>"))
             #expect(page.body.contains(#"<ol start="3""#))
             #expect(page.body.contains("12 Stück"))
-            #expect(page.body.contains(Texts.de.minutes(90)))
+            #expect(page.body.contains(Texts.de.minutes(110)))
+            #expect(page.body.contains(Texts.de.timeLabel))
             #expect(page.body.contains("Der beste."))
         }
     }
@@ -62,7 +63,7 @@ struct RecipePageTests {
             let user = try #require(try await User.query(on: app.db).first())
             let recipe = try await seedRecipe(app, title: "Brot", by: user)
             let page = try await browserGet(app, "/recipes/\(try recipe.requireID())", headers: headers)
-            #expect(page.body.contains(#"<label id="wake-lock" class="checkbox" hidden>"#))
+            #expect(page.body.contains(#"<label id="wake-lock" class="switch" hidden>"#))
             #expect(page.body.contains("/js/wakelock.js"))
             #expect(page.body.contains(Texts.de.keepScreenOn))
         }
@@ -218,7 +219,8 @@ struct RecipePageTests {
             let bar = try #require(body.range(of: #"<div class="recipe-bar">"#))
             let barEnd = try #require(body[bar.upperBound...].range(of: "</div>"))
             #expect(!body[bar.upperBound..<barEnd.lowerBound].contains("/delete"))
-            #expect(body.contains(#"<span class="wide-label">"#))
+            #expect(body.contains(#"id="tab-ingredients""#))
+            #expect(body.contains(#"id="tab-steps""#))
         }
     }
 }

@@ -21,15 +21,47 @@ struct RecipeGrid: HTML {
             } else {
                 div(.class("recipe-grid")) {
                     for recipe in recipes {
-                        a(.class("card"), .href("/recipes/\(recipe.id.uuidString)")) {
-                            if let image = recipe.imageFile {
-                                img(.class("card-image"), .src("/images/\(image)"), .alt(""), .custom(name: "loading", value: "lazy"))
-                            } else {
-                                div(.class("card-placeholder"), .custom(name: "aria-hidden", value: "true")) { "🍲" }
+                        RecipeCard(recipe: recipe, texts: texts)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// One card: image (or placeholder) with the average as badge, title, time and servings.
+struct RecipeCard: HTML {
+    let recipe: RecipeSummary
+    let texts: Texts
+
+    var body: some HTML {
+        a(.class("card"), .href("/recipes/\(recipe.id.uuidString)")) {
+            div(.class("card-media")) {
+                if let image = recipe.imageFile {
+                    img(.class("card-image"), .src("/images/\(image)"), .alt(""), .custom(name: "loading", value: "lazy"))
+                } else {
+                    div(.class("card-placeholder")) { Icon(name: .bowl, size: 40) }
+                }
+                if let average = recipe.averageStars {
+                    span(.class("badge"), .custom(name: "aria-label", value: texts.starsLabel(texts.number(average, fractionDigits: 1), recipe.ratingCount))) {
+                        "★ \(texts.number(average, fractionDigits: 1))"
+                    }
+                }
+            }
+            div(.class("card-body")) {
+                span(.class("card-title")) { recipe.title }
+                if recipe.minutes != nil || recipe.servings != nil {
+                    span(.class("card-meta")) {
+                        if let minutes = recipe.minutes {
+                            span {
+                                Icon(name: .clock, size: 14)
+                                texts.minutes(minutes)
                             }
-                            div(.class("card-body")) {
-                                div(.class("card-title")) { recipe.title }
-                                Stars(average: recipe.averageStars, count: recipe.ratingCount, texts: texts)
+                        }
+                        if let servings = recipe.servings {
+                            span {
+                                Icon(name: .users, size: 14)
+                                span { servings }
                             }
                         }
                     }

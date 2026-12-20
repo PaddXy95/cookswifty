@@ -66,12 +66,21 @@ extension Request {
         get throws { try auth.require(User.self) }
     }
 
-    /// Navigation context for a page.
-    /// - Parameter item: The page.
-    /// - Returns: Name, admin flag and active entry.
-    /// - Throws: 401 without a signed-in user.
-    func nav(_ item: NavItem) throws -> NavContext {
+    /// Navigation context for a page; the dice is hidden while the collection is empty.
+    /// - Parameters:
+    ///   - item: The page.
+    ///   - query: The list page's search, carried to the dice.
+    /// - Returns: Name, admin flag, active entry and dice target.
+    /// - Throws: 401 without a signed-in user, database errors.
+    func nav(_ item: NavItem, query: String? = nil) async throws -> NavContext {
         let user = try currentUser
-        return NavContext(displayName: user.displayName, isAdmin: user.isAdmin, active: item)
+        var random: String?
+        if try await Recipe.query(on: db).count() > 0 {
+            random = "/random"
+            if let query, !query.isEmpty {
+                random! += "?q=" + formEncodeComponent(query)
+            }
+        }
+        return NavContext(displayName: user.displayName, isAdmin: user.isAdmin, active: item, randomPath: random)
     }
 }

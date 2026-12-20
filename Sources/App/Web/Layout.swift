@@ -13,6 +13,8 @@ struct NavContext: Sendable {
     let isAdmin: Bool
     /// The page being rendered; its menu entry is highlighted.
     let active: NavItem
+    /// Target of the dice button in the header (with the current search on the list page); nil hides it (no recipes).
+    var randomPath: String? = "/random"
 }
 
 /// The HTML document shell of every page: head, optional navigation and `main` with the `#flash` region.
@@ -44,8 +46,8 @@ struct PageLayout<Content: HTML>: HTMLDocument {
     var head: some HTML {
         meta(.name(.viewport), .content("width=device-width, initial-scale=1, viewport-fit=cover"))
         meta(.name("htmx-config"), .content(#"{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"[45]..","swap":true,"error":true}]}"#))
-        meta(.name("theme-color"), .content("#f7f3ee"), .custom(name: "media", value: "(prefers-color-scheme: light)"))
-        meta(.name("theme-color"), .content("#16130f"), .custom(name: "media", value: "(prefers-color-scheme: dark)"))
+        meta(.name("theme-color"), .content("#ffffff"), .custom(name: "media", value: "(prefers-color-scheme: light)"))
+        meta(.name("theme-color"), .content("#1b1b20"), .custom(name: "media", value: "(prefers-color-scheme: dark)"))
         link(.rel(.icon), .href("/favicon.svg"), .custom(name: "type", value: "image/svg+xml"))
         link(.rel("apple-touch-icon"), .href("/apple-touch-icon.png"))
         link(.rel("manifest"), .href("/manifest.webmanifest"))

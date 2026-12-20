@@ -111,6 +111,10 @@ extension Texts {
         confirmDeleteUser: { "Konto von \($0) löschen? Bewertungen und Kommentare gehen verloren, Rezepte bleiben." },
         notYourself: "Das geht nicht mit dem eigenen Konto.",
         lastAdmin: "Der letzte Admin kann nicht entfernt werden.",
-        adminBySubject: "Dieses Konto ist über ADMIN_SUBJECTS immer Admin."
+        adminBySubject: "Dieses Konto ist über ADMIN_SUBJECTS immer Admin.",
+        timeLabel: "Zeit",
+        ratingLabel: "Bewertung",
+        photo: "Foto hinzufügen",
+        changePhoto: "Foto ändern"
     )
 }

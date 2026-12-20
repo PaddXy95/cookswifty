@@ -14,7 +14,7 @@ struct AdminUsersController {
 
     func page(req: Request) async throws -> Response {
         let users = try await req.adminUsers.list()
-        return try await HTMLResponse(AdminUsersPage(nav: try req.nav(.admin), table: table(req, users), texts: req.texts))
+        return try await HTMLResponse(AdminUsersPage(nav: try await req.nav(.admin), table: table(req, users), texts: req.texts))
             .encodeResponse(for: req)
     }
 

@@ -33,7 +33,11 @@ struct RecipesController {
         let id = try recipeID(req)
         let recipe = try await req.recipes.find(id)
         let user = try req.currentUser
-        let page = RecipePage(nav: try req.nav(.recipes), recipe: recipe, ratings: try await ratingsBlock(req, recipeID: id),
+        let all = try await req.ratings.ratings(for: id)
+        let stars = all.compactMap(\.stars)
+        let page = RecipePage(nav: try await req.nav(.recipes), recipe: recipe, ratings: try await ratingsBlock(req, recipeID: id),
+                              averageStars: stars.isEmpty ? nil : Double(stars.reduce(0, +)) / Double(stars.count),
+                              ratingCount: stars.count,
                               canDelete: user.isAdmin || recipe.$createdBy.id == user.id,
                               hasOthers: try await Recipe.query(on: req.db).count() > 1, texts: req.texts)
         return try await HTMLResponse(page).encodeResponse(for: req)
@@ -80,7 +84,7 @@ struct RecipesController {
         if req.isHTMX, req.headers.first(name: "HX-Target") == "recipe-grid" {
             return try await HTMLResponse(grid).encodeResponse(for: req)
         }
-        return try await HTMLResponse(RecipesPage(nav: try req.nav(.recipes), grid: grid, sort: sort, texts: req.texts))
+        return try await HTMLResponse(RecipesPage(nav: try await req.nav(.recipes, query: query), grid: grid, sort: sort, texts: req.texts))
             .encodeResponse(for: req)
     }
 
@@ -97,13 +101,13 @@ struct RecipesController {
     }
 
     func newForm(req: Request) async throws -> Response {
-        try await HTMLResponse(RecipeFormPage(nav: try req.nav(.newRecipe), values: RecipeForm(), recipe: nil, errors: [], texts: req.texts))
+        try await HTMLResponse(RecipeFormPage(nav: try await req.nav(.newRecipe), values: RecipeForm(), recipe: nil, errors: [], texts: req.texts))
             .encodeResponse(for: req)
     }
 
     func editForm(req: Request) async throws -> Response {
         let recipe = try await req.recipes.find(try recipeID(req))
-        return try await HTMLResponse(RecipeFormPage(nav: try req.nav(.recipes), values: RecipeForm(recipe: recipe), recipe: recipe,
+        return try await HTMLResponse(RecipeFormPage(nav: try await req.nav(.recipes), values: RecipeForm(recipe: recipe), recipe: recipe,
                                                      errors: [], texts: req.texts)).encodeResponse(for: req)
     }
 
@@ -143,7 +147,7 @@ struct RecipesController {
             return req.redirect(to: "/recipes/\(try saved.requireID().uuidString)", redirectType: .normal)
         } catch let error as any AbortError where error.status == .unprocessableEntity || error.status == .payloadTooLarge {
             if let newImage { images.delete(newImage) }
-            let page = RecipeFormPage(nav: try req.nav(recipe == nil ? .newRecipe : .recipes), values: form, recipe: recipe,
+            let page = RecipeFormPage(nav: try await req.nav(recipe == nil ? .newRecipe : .recipes), values: form, recipe: recipe,
                                       errors: [error.reason], texts: req.texts)
             return try await HTMLResponse(status: error.status, page).encodeResponse(for: req)
         }
