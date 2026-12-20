@@ -123,12 +123,13 @@ struct UserRow: HTML {
     }
 
     private func action(_ path: String, _ label: String, value: String?, confirm: String?, danger: Bool) -> some HTML {
+        // hx-confirm belongs on the element carrying hx-post (htmx looks there and upwards, never at the button).
         form(.method(.post), .action(path), .custom(name: "hx-post", value: path), .custom(name: "hx-target", value: "#users"),
              .custom(name: "hx-swap", value: "outerHTML")) {
             if let value { input(.type(.hidden), .name("value"), .value(value)) }
             button(.type(.submit), .class(danger ? "danger" : "")) { label }
-                .attributes(.custom(name: "hx-confirm", value: confirm ?? ""), when: confirm != nil)
         }
+        .attributes(.custom(name: "hx-confirm", value: confirm ?? ""), when: confirm != nil)
     }
 }
 

@@ -21,6 +21,6 @@ message naming the variable.
 | `DATA_DIR` | folder of `DATABASE_PATH` | Images (`images/`) and the generated key. |
 | `HOST` / `PORT` | `0.0.0.0` / `8080` | Where the server listens. |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `notice`, `warning`, `error`. |
-| `DEV_LOGIN_SUBJECT` | – | Development only, see [Development](development.md). Ignored in the Docker image. |
+| `DEV_LOGIN_SUBJECT` | – | Development only, see [Development](development.md). Only works with `--env development` and a `PUBLIC_URL` on localhost. |
 
 [Back to the README](../README.md)

@@ -21,7 +21,7 @@ struct SessionTests {
         try await withTestApp { app in
             try await app.testing().test(.GET, "_test/me", headers: [:]) { res async in
                 #expect(res.status == .seeOther)
-                #expect(res.headers.first(name: .location) == "/login")
+                #expect(res.headers.first(name: .location) == "/login?returnTo=%2F_test%2Fme")
             }
             try await app.testing().test(.GET, "_test/me", headers: ["HX-Request": "true"]) { res async in
                 #expect(res.headers.first(name: "HX-Redirect") == "/login")
@@ -65,7 +65,7 @@ struct SessionTests {
             try await User.query(on: app.db).delete()
             try await app.testing().test(.GET, "_test/me", headers: headers) { res async in
                 #expect(res.status == .seeOther)
-                #expect(res.headers.first(name: .location) == "/login")
+                #expect(res.headers.first(name: .location) == "/login?returnTo=%2F_test%2Fme")
             }
             try await app.testing().test(.GET, "_test/me", headers: headers.adding(["HX-Request": "true"])) { res async in
                 #expect(res.headers.first(name: "HX-Redirect") == "/login")

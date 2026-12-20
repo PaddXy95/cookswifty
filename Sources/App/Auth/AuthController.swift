@@ -20,8 +20,9 @@ struct AuthController {
     }
 
     func loginPage(req: Request) async throws -> Response {
-        if req.auth.has(User.self) { return req.redirect(to: "/", redirectType: .normal) }
-        return try await page(req, status: .ok, error: nil)
+        let returnTo = req.query[String.self, at: "returnTo"].flatMap { isSafeReturnTo($0) ? $0 : nil }
+        if req.auth.has(User.self) { return req.redirect(to: returnTo ?? "/", redirectType: .normal) }
+        return try await page(req, status: .ok, error: nil, returnTo: returnTo)
     }
 
     func start(req: Request) async throws -> Response {
@@ -91,9 +92,10 @@ struct AuthController {
         return try await page(req, status: status, error: message)
     }
 
-    private func page(_ req: Request, status: HTTPStatus, error: String?) async throws -> Response {
+    private func page(_ req: Request, status: HTTPStatus, error: String?, returnTo: String? = nil) async throws -> Response {
         let response = try await HTMLResponse(status: status, LoginPage(providerName: req.application.appConfig.oidc.displayName,
-                                                                       error: error, texts: req.texts)).encodeResponse(for: req)
+                                                                       error: error, returnTo: returnTo, texts: req.texts))
+            .encodeResponse(for: req)
         if error != nil {
             response.cookies[Self.flowCookie] = OIDCFlowCookie<OIDCNoExtra>.expired(path: Self.flowCookiePath)
         }

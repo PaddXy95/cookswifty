@@ -184,4 +184,15 @@ struct AdminUsersTests {
             #expect(!new.isAdmin)
         }
     }
+
+    @Test func confirmationsSitOnTheForms() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            let admin = try await login(app, fake, subject: "admin")
+            _ = try await login(app, fake, subject: "bea", name: "Bea")
+            let body = try await browserGet(app, "/admin/users", headers: admin).body
+            #expect(body.contains(#"hx-swap="outerHTML" hx-confirm="\#(Texts.de.confirmDeleteUser("Bea"))""#))
+            #expect(!body.contains(#"<button type="submit" class="danger" hx-confirm"#))
+        }
+    }
 }

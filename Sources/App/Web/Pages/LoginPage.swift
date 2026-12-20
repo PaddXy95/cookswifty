@@ -5,7 +5,14 @@ import Vapor
 struct LoginPage: HTML {
     let providerName: String
     let error: String?
+    /// A validated local path to return to after signing in.
+    var returnTo: String? = nil
     let texts: Texts
+
+    private var startPath: String {
+        guard let returnTo else { return "/auth/start" }
+        return "/auth/start?returnTo=" + formEncodeComponent(returnTo)
+    }
 
     var body: some HTML {
         PageLayout(title: texts.loginTitle, nav: nil, texts: texts) {
@@ -15,7 +22,7 @@ struct LoginPage: HTML {
             if let error {
                 p(.class("error"), .custom(name: "role", value: "alert")) { error }
             }
-            p { a(.class("button primary"), .href("/auth/start")) { error == nil ? texts.loginWith(providerName) : texts.loginAgain } }
+            p { a(.class("button primary"), .href(startPath)) { error == nil ? texts.loginWith(providerName) : texts.loginAgain } }
         }
     }
 }

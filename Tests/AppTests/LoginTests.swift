@@ -176,4 +176,31 @@ struct LoginTests {
             }
         }
     }
+
+    @Test func expiredSessionReturnsToTheRequestedPage() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            let redirect = try await browserGet(app, "/recipes/abc?x=1", headers: .sameOrigin)
+            #expect(redirect.location == "/login?returnTo=%2Frecipes%2Fabc%3Fx%3D1")
+            let page = try await browserGet(app, "/login?returnTo=%2Frecipes%2Fabc", headers: .sameOrigin)
+            #expect(page.body.contains(#"href="/auth/start?returnTo=%2Frecipes%2Fabc""#))
+            let unsafe = try await browserGet(app, "/login?returnTo=%2F%2Fevil.example", headers: .sameOrigin)
+            #expect(unsafe.body.contains(#"href="/auth/start""#))
+            let home = try await browserGet(app, "/", headers: .sameOrigin)
+            #expect(home.location == "/login")
+        }
+    }
+
+    @Test func devLoginNeedsALocalPublicURL() {
+        var config = AppConfig.testing
+        config.devLoginSubject = "dev"
+        #expect(DevLoginController.isAllowed(environment: .development, config: config))
+        #expect(!DevLoginController.isAllowed(environment: .production, config: config))
+        config.publicURL = URL(string: "https://recipes.example.org")!
+        #expect(!DevLoginController.isAllowed(environment: .development, config: config))
+        config.publicURL = URL(string: "http://127.0.0.1:8090")!
+        #expect(DevLoginController.isAllowed(environment: .development, config: config))
+        config.devLoginSubject = nil
+        #expect(!DevLoginController.isAllowed(environment: .development, config: config))
+    }
 }
