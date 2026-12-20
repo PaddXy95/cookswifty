@@ -55,6 +55,9 @@ func configure(_ app: Application, config: AppConfig, oidcProvider: (any OIDCPro
 
     app.asyncCommands.use(CheckConfigCommand(), as: "check-config")
     _ = app.oidcUsedStates
+    let importClient = AHCGetter.makeClient()
+    app.lifecycle.use(HTTPClientShutdown(client: importClient))
+    app.fetcher = SafeFetcher(resolver: SystemHostResolver(), getter: AHCGetter(client: importClient))
     app.images = ImageStore(directory: URL(fileURLWithPath: config.dataDirectory).appendingPathComponent("images"))
 
     try routes(app)
