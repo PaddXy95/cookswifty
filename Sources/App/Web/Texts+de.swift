@@ -1,6 +1,6 @@
 extension Texts {
     /// German texts.
-    static let de = Texts(
+    static let de = Texts(TextsData(
         languageCode: "de",
         localeIdentifier: "de_DE",
         navRecipes: "Rezepte",
@@ -201,5 +201,5 @@ extension Texts {
         devicesEmpty: "Keine Geräte verbunden.",
         deviceSince: { "verbunden am \($0)" },
         deviceRevoke: "Abmelden"
-    )
+    ))
 }

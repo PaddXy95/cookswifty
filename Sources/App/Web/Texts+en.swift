@@ -1,6 +1,6 @@
 extension Texts {
     /// English texts.
-    static let en = Texts(
+    static let en = Texts(TextsData(
         languageCode: "en",
         localeIdentifier: "en_US",
         navRecipes: "Recipes",
@@ -201,5 +201,5 @@ extension Texts {
         devicesEmpty: "No devices connected.",
         deviceSince: { "connected on \($0)" },
         deviceRevoke: "Sign out"
-    )
+    ))
 }

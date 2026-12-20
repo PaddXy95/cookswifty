@@ -1,11 +1,11 @@
 import Foundation
 import Vapor
 
-/// Every text the user sees, one complete instance per language (`Texts.de`, `Texts.en`).
+/// Every text the user sees, one complete instance per language (`Texts.de`, `Texts.en`); read through `Texts`.
 ///
 /// Each instance has to set every property, so the compiler guarantees that no language misses a text. Texts with
 /// values are closures.
-struct Texts: Sendable {
+struct TextsData: Sendable {
     /// `de` or `en`, for `<html lang>` and formatting.
     let languageCode: String
     /// Locale for numbers and dates.
@@ -247,6 +247,23 @@ struct Texts: Sendable {
     let deviceSince: @Sendable (String) -> String
     let deviceRevoke: String
 
+    // MARK: end of texts (new texts go above this line)
+}
+
+/// The texts of one language, as a reference: pages hand it to every component, and copying a struct of hundreds of
+/// texts into each of them overflowed the stack while rendering. Reads go to `TextsData` (`texts.save`).
+@dynamicMemberLookup
+final class Texts: Sendable {
+    let data: TextsData
+
+    init(_ data: TextsData) {
+        self.data = data
+    }
+
+    subscript<T>(dynamicMember keyPath: KeyPath<TextsData, T>) -> T {
+        data[keyPath: keyPath]
+    }
+
     /// The texts of a language.
     /// - Parameter language: The language.
     /// - Returns: `de` or `en`.
@@ -263,21 +280,21 @@ struct Texts: Sendable {
     ///   - fractionDigits: Digits after the separator.
     /// - Returns: E.g. „4,3“ (de) or "4.3" (en).
     func number(_ value: Double, fractionDigits: Int) -> String {
-        value.formatted(.number.precision(.fractionLength(fractionDigits)).locale(Locale(identifier: localeIdentifier)))
+        value.formatted(.number.precision(.fractionLength(fractionDigits)).locale(Locale(identifier: data.localeIdentifier)))
     }
 
     /// A date with time, e.g. „20. Dez. 2026, 10:15“.
     /// - Parameter date: The moment.
     /// - Returns: The formatted text.
     func dateTime(_ date: Date) -> String {
-        date.formatted(.dateTime.day().month(.abbreviated).year().hour().minute().locale(Locale(identifier: localeIdentifier)))
+        date.formatted(.dateTime.day().month(.abbreviated).year().hour().minute().locale(Locale(identifier: data.localeIdentifier)))
     }
 
     /// A date in the language's medium format.
     /// - Parameter date: The date.
     /// - Returns: E.g. „20.12.2026“ (de) or "Dec 20, 2026" (en).
     func date(_ date: Date) -> String {
-        date.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale(identifier: localeIdentifier)))
+        date.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale(identifier: data.localeIdentifier)))
     }
 }
 
