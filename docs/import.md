@@ -27,7 +27,7 @@ Upload one file of up to 200 MB:
 | File | Where it comes from |
 |------|---------------------|
 | Mealie ZIP of one recipe | Mealie recipe page → **⋮** → **Download** |
-| Mealie ZIP of all recipes | Mealie **Data Management → Recipes → Export all** (bulk export) |
+| Mealie ZIP of all recipes | Mealie **Data Management → Recipes** (`/group/data/recipes`): select all recipes, then **Export**; download the ZIP when it is ready |
 | Mealie JSON | the JSON inside those ZIPs, or Mealie's JSON editor |
 | schema.org JSON | a `Recipe` object, a list of them or a `@graph` |
 

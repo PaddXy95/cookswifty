@@ -147,7 +147,7 @@ extension Texts {
         noteTimeUnreadable: "A time could not be read.",
         noteImageMissing: "The image could not be taken over.",
         fileLabel: "File (JSON or ZIP)",
-        fileHint: "Mealie: one recipe as ZIP or JSON, or „Export all“ as ZIP. Also JSON with schema.org recipes. Up to 200 MB.",
+        fileHint: "Mealie: one recipe as ZIP or JSON, or all recipes as ZIP (Data Management → Recipes → Export). Also JSON with schema.org recipes. Up to 200 MB.",
         importButton: "Import",
         importDocs: "More about importing",
         importAnother: "Import another file",

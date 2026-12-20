@@ -7,7 +7,7 @@ All notable changes to CookSwifty are documented here. Versions follow [Semantic
 ### Added
 - Import from a web address: the recipe data of the page (schema.org) fills the new-recipe form, image included;
   nothing is saved until you save. Addresses in the local network are refused.
-- Import of Mealie exports (one recipe or „Export all“, ZIP or JSON) and schema.org JSON files, with a summary of what
+- Import of Mealie exports (one recipe or all recipes, ZIP or JSON) and schema.org JSON files, with a summary of what
   was created, skipped, failed or not taken over. Mealie ratings become the importer's own stars, comments go to the
   account with the same user name.
 
