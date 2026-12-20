@@ -50,6 +50,9 @@ func configure(_ app: Application, config: AppConfig, oidcProvider: (any OIDCPro
     app.migrations.add(CreateUser())
     app.migrations.add(CreateWebSession())
 
+    app.asyncCommands.use(CheckConfigCommand(), as: "check-config")
+    _ = app.oidcUsedStates
+
     try routes(app)
     try await app.autoMigrate()
 

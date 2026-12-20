@@ -143,3 +143,4 @@ table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; padding: var(--space-2); border-bottom: 1px solid var(--line); vertical-align: middle; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.login-icon { margin: 0 auto var(--space-4); border-radius: 16px; }

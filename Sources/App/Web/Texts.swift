@@ -31,6 +31,17 @@ struct Texts: Sendable {
     let originRejected: String
     let originMissing: String
 
+    // MARK: Login
+    let loginTitle: String
+    let loginIntro: String
+    let loginWith: @Sendable (String) -> String
+    let loginDenied: @Sendable (String) -> String
+    let loginFailed: @Sendable (String) -> String
+    let loginExpired: String
+    let loginAgain: String
+    let providerUnreachable: @Sendable (String) -> String
+    let providerMisconfigured: @Sendable (String) -> String
+
     /// The texts of a language.
     /// - Parameter language: The language.
     /// - Returns: `de` or `en`.

@@ -18,6 +18,15 @@ extension Texts {
         requestTooLarge: "Die Anfrage ist zu groß.",
         internalError: "Interner Fehler.",
         originRejected: "Anfrage abgelehnt: Herkunft passt nicht zur Adresse. Stimmt PUBLIC_URL?",
-        originMissing: "Anfrage abgelehnt: Herkunft fehlt."
+        originMissing: "Anfrage abgelehnt: Herkunft fehlt.",
+        loginTitle: "Anmelden",
+        loginIntro: "Deine Rezeptsammlung.",
+        loginWith: { "Mit \($0) anmelden" },
+        loginDenied: { "\($0) hat die Anmeldung abgelehnt." },
+        loginFailed: { "Anmeldung über \($0) fehlgeschlagen." },
+        loginExpired: "Die Anmeldung ist abgelaufen oder wurde schon benutzt.",
+        loginAgain: "Erneut anmelden",
+        providerUnreachable: { "\($0) ist gerade nicht erreichbar. Bitte später erneut versuchen." },
+        providerMisconfigured: { "Die Anmeldeeinstellungen passen nicht zu \($0). Der Grund steht im Server-Log." }
     )
 }
