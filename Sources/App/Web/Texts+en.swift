@@ -74,6 +74,21 @@ extension Texts {
         starCount: { "\($0) \($0 == 1 ? "star" : "stars")" },
         comment: "Comment",
         saveRating: "Save",
-        noOtherRatings: "No other ratings yet."
+        noOtherRatings: "No other ratings yet.",
+        newRecipeTitle: "New recipe",
+        editRecipeTitle: "Edit recipe",
+        titleLabel: "Title",
+        descriptionLabel: "Description",
+        prepMinutesLabel: "Prep (min)",
+        cookMinutesLabel: "Cook (min)",
+        totalMinutesLabel: "Total (min)",
+        sourceLabel: "Source (address)",
+        imageLabel: "Image",
+        removeImage: "Remove image",
+        headingHint: "A line starting with # becomes a heading.",
+        stepsHint: "Separate steps with a blank line. A line with # becomes a heading.",
+        save: "Save",
+        cancel: "Cancel",
+        formHasErrors: "Please fix:"
     )
 }

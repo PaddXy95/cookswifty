@@ -97,6 +97,23 @@ struct Texts: Sendable {
     let saveRating: String
     let noOtherRatings: String
 
+    // MARK: Recipe form
+    let newRecipeTitle: String
+    let editRecipeTitle: String
+    let titleLabel: String
+    let descriptionLabel: String
+    let prepMinutesLabel: String
+    let cookMinutesLabel: String
+    let totalMinutesLabel: String
+    let sourceLabel: String
+    let imageLabel: String
+    let removeImage: String
+    let headingHint: String
+    let stepsHint: String
+    let save: String
+    let cancel: String
+    let formHasErrors: String
+
     /// The texts of a language.
     /// - Parameter language: The language.
     /// - Returns: `de` or `en`.

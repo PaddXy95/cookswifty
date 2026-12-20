@@ -7,6 +7,10 @@ struct RecipesController {
     func register(on routes: any RoutesBuilder) {
         routes.get(use: list)
         routes.get("random", use: random)
+        routes.get("recipes", "new", use: newForm)
+        routes.on(.POST, "recipes", body: .collect(maxSize: "12mb"), use: create)
+        routes.get("recipes", ":id", "edit", use: editForm)
+        routes.on(.POST, "recipes", ":id", body: .collect(maxSize: "12mb"), use: update)
         routes.get("recipes", ":id", use: show)
         routes.post("recipes", ":id", "rating", use: rate)
         routes.post("recipes", ":id", "delete", use: delete)
@@ -90,5 +94,58 @@ struct RecipesController {
             return req.redirect(to: components.string ?? "/", redirectType: .normal)
         }
         return req.redirect(to: "/recipes/\(id.uuidString)", redirectType: .normal)
+    }
+
+    func newForm(req: Request) async throws -> Response {
+        try await HTMLResponse(RecipeFormPage(nav: try req.nav(.newRecipe), values: RecipeForm(), recipe: nil, errors: [], texts: req.texts))
+            .encodeResponse(for: req)
+    }
+
+    func editForm(req: Request) async throws -> Response {
+        let recipe = try await req.recipes.find(try recipeID(req))
+        return try await HTMLResponse(RecipeFormPage(nav: try req.nav(.recipes), values: RecipeForm(recipe: recipe), recipe: recipe,
+                                                     errors: [], texts: req.texts)).encodeResponse(for: req)
+    }
+
+    func create(req: Request) async throws -> Response {
+        let form = try req.content.decode(RecipeForm.self)
+        return try await save(req, form: form, recipe: nil)
+    }
+
+    func update(req: Request) async throws -> Response {
+        let recipe = try await req.recipes.find(try recipeID(req))
+        let form = try req.content.decode(RecipeForm.self)
+        return try await save(req, form: form, recipe: recipe)
+    }
+
+    /// Validates, stores a new image, saves the recipe and only then removes a replaced image; on errors the form comes
+    /// back with the values (422) and a just-stored image is removed again.
+    private func save(_ req: Request, form: RecipeForm, recipe: Recipe?) async throws -> Response {
+        let images = req.application.images
+        var newImage: String?
+        do {
+            let input = try RecipeService.validate(try form.input(texts: req.texts), texts: req.texts)
+            if form.hasNewImage, let data = form.image?.data {
+                newImage = try images.save(Data(data.readableBytesView), texts: req.texts)
+            }
+            let saved: Recipe
+            if let recipe {
+                let oldImage = recipe.imageFile
+                saved = try await req.recipes.update(try recipe.requireID(), with: input)
+                if newImage != nil || form.removeImage == "on" {
+                    saved.imageFile = newImage
+                    try await saved.save(on: req.db)
+                    if let oldImage { images.delete(oldImage) }
+                }
+            } else {
+                saved = try await req.recipes.create(input, by: try req.currentUser, imageFile: newImage)
+            }
+            return req.redirect(to: "/recipes/\(try saved.requireID().uuidString)", redirectType: .normal)
+        } catch let error as any AbortError where error.status == .unprocessableEntity || error.status == .payloadTooLarge {
+            if let newImage { images.delete(newImage) }
+            let page = RecipeFormPage(nav: try req.nav(recipe == nil ? .newRecipe : .recipes), values: form, recipe: recipe,
+                                      errors: [error.reason], texts: req.texts)
+            return try await HTMLResponse(status: error.status, page).encodeResponse(for: req)
+        }
     }
 }

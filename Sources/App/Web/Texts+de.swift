@@ -74,6 +74,21 @@ extension Texts {
         starCount: { "\($0) \($0 == 1 ? "Stern" : "Sterne")" },
         comment: "Kommentar",
         saveRating: "Speichern",
-        noOtherRatings: "Noch keine anderen Bewertungen."
+        noOtherRatings: "Noch keine anderen Bewertungen.",
+        newRecipeTitle: "Neues Rezept",
+        editRecipeTitle: "Rezept bearbeiten",
+        titleLabel: "Titel",
+        descriptionLabel: "Beschreibung",
+        prepMinutesLabel: "Vorbereitung (Min.)",
+        cookMinutesLabel: "Kochen/Backen (Min.)",
+        totalMinutesLabel: "Gesamt (Min.)",
+        sourceLabel: "Quelle (Adresse)",
+        imageLabel: "Bild",
+        removeImage: "Bild entfernen",
+        headingHint: "Eine Zeile, die mit # beginnt, wird zur Überschrift.",
+        stepsHint: "Schritte durch eine Leerzeile trennen. Eine Zeile mit # wird zur Überschrift.",
+        save: "Speichern",
+        cancel: "Abbrechen",
+        formHasErrors: "Bitte korrigieren:"
     )
 }
