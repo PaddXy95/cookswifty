@@ -25,7 +25,8 @@ enum ImportText {
     }
 
     private static func minutes(text: String) -> Int? {
-        guard !text.isEmpty else { return nil }
+        // Real durations are short; a cap keeps the patterns below from slow scans of hostile input.
+        guard !text.isEmpty, text.count <= 100 else { return nil }
         if let number = Int(text) { return number > 0 ? number : nil }
         let ns = text as NSString
         if let match = iso.firstMatch(in: text, range: NSRange(location: 0, length: ns.length)) {
@@ -50,9 +51,7 @@ enum ImportText {
     /// - Parameter html: The text.
     /// - Returns: The plain text.
     static func plain(_ html: String) -> String {
-        var text = html.replacingOccurrences(of: #"<\s*br\s*/?>"#, with: "\n", options: [.regularExpression, .caseInsensitive])
-        text = text.replacingOccurrences(of: #"</\s*(p|div|li|h[1-6])\s*>"#, with: "\n", options: [.regularExpression, .caseInsensitive])
-        text = text.replacingOccurrences(of: #"<[^>]*>"#, with: "", options: .regularExpression)
+        var text = stripTags(html)
         text = decodeEntities(text)
         let lines = text.components(separatedBy: .newlines).map {
             $0.replacingOccurrences(of: #"[ \t\x{00A0}]+"#, with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
@@ -63,6 +62,34 @@ enum ImportText {
         }
         while result.last?.isEmpty == true { result.removeLast() }
         return result.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Removes tags in one pass (linear, also for hostile input such as millions of `<`): `<br>` and the ends of `p`,
+    /// `div`, `li` and `h1`–`h6` become line breaks, other tags vanish, a `<` without a later `>` stays as text.
+    static func stripTags(_ html: String) -> String {
+        let scalars = Array(html.unicodeScalars)
+        var output = String.UnicodeScalarView()
+        var index = 0
+        while index < scalars.count {
+            guard scalars[index] == "<" else {
+                output.append(scalars[index])
+                index += 1
+                continue
+            }
+            guard let end = scalars[(index + 1)...].firstIndex(of: ">") else {
+                output.append(contentsOf: scalars[index...])
+                break
+            }
+            if isLineBreakTag(String(String.UnicodeScalarView(scalars[(index + 1)..<end]))) { output.append("\n") }
+            index = end + 1
+        }
+        return String(output)
+    }
+
+    private static func isLineBreakTag(_ inner: String) -> Bool {
+        let tag = inner.lowercased().filter { !$0.isWhitespace }
+        if tag == "br" || tag == "br/" { return true }
+        return ["/p", "/div", "/li", "/h1", "/h2", "/h3", "/h4", "/h5", "/h6"].contains(tag)
     }
 
     /// Strings from a string (split at line breaks), an array, or objects with `textValue`, `text` or `name`; empty

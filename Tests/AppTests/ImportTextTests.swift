@@ -49,4 +49,25 @@ struct ImportTextTests {
         #expect(ImportText.strings([["@type": "PronounceableText", "textValue": "200 g Mehl"]]) == ["200 g Mehl"])
         #expect(ImportText.strings(nil) == [])
     }
+
+    /// Runs `body` and fails when it takes longer than `limit`.
+    func expectFast(_ limit: Duration = .seconds(2), _ body: () -> Void) {
+        let elapsed = ContinuousClock().measure(body)
+        #expect(elapsed < limit, "took \(elapsed)")
+    }
+
+    @Test func hostileTextStaysLinear() {
+        let opens = String(repeating: "<", count: 300_000)
+        expectFast { #expect(ImportText.plain(opens) == opens) }
+        let digits = String(repeating: "1", count: 300_000) + " x"
+        expectFast { #expect(ImportText.minutes(digits) == nil) }
+        let tagsOnly = String(repeating: "<b>", count: 100_000)
+        expectFast { #expect(ImportText.plain(tagsOnly).isEmpty) }
+    }
+
+    @Test func breaksAndBlockEndsStillBecomeLines() {
+        #expect(ImportText.plain("a<br>b<BR/>c< br />d</p>e</ H2 >f<br class=x>g") == "a\nb\nc\nd\ne\nfg")
+        #expect(ImportText.plain("3 < 5 und 7 > 2") == "3 2")
+        #expect(ImportText.plain("Rest <ohne Ende") == "Rest <ohne Ende")
+    }
 }
