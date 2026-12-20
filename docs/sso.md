@@ -11,8 +11,9 @@ approval step in CookSwifty. So restrict the client at the provider, for example
 - The **first account** becomes admin, unless `ADMIN_SUBJECTS` is set: then exactly the listed provider user IDs (`sub`)
   are admins on every sign-in, and nobody can take that away in the interface (emergency access).
 - Admins can make other accounts admin under **Admin → Benutzer** (users).
-- **Taking access away:** remove the user from the group at the provider. A running session stays valid until it is
-  unused for 30 days, so also use **Abmelden erzwingen** (force sign-out) under **Admin → Benutzer**. Deleting an
+- **Taking access away:** remove the user from the group at the provider. A running session ends at the latest 7 days after
+  sign-in (or after 30 days without use); for an immediate end use **Abmelden erzwingen** (force sign-out) under
+  **Admin → Benutzer**. Within those 7 days people are sent through the provider again, usually without typing anything. Deleting an
   account removes its ratings and comments; its recipes stay. If the provider still lets the person in, they get a new,
   empty account on the next sign-in.
 - Everybody sees their own `sub` under **Konto** (account), to pass it on for `ADMIN_SUBJECTS`.

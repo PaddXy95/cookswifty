@@ -13,5 +13,6 @@ extension Request {
         session.data = SessionData()
         auth.login(user)
         session.authenticate(user)
+        session.data[WebSession.signedInAtKey] = String(Date().timeIntervalSince1970)
     }
 }

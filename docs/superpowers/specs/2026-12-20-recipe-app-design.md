@@ -141,7 +141,7 @@ Inline-Skripte erlaubt), Docker-Image. Code, Kommentare und Doku auf Englisch. T
   `preferred_username`, sonst `email`, bereinigt: ohne Steuerzeichen, höchstens 80 Zeichen; bei jedem Login
   aktualisiert), username (aus `preferred_username`, für den Kommentar-Abgleich beim Mealie-Import), is_admin,
   created_at, last_login_at.
-- `sessions`: wie WatchSwifty (nur Fingerprint des Cookies gespeichert, 30 Tage gleitend).
+- `sessions`: wie WatchSwifty (nur Fingerprint des Cookies gespeichert, 30 Tage gleitend, höchstens 7 Tage nach der Anmeldung – Nachtrag Security-Review).
 - `api_tokens`: wie WatchSwifty (Geräte-Tokens `cs_…`, nur Hash gespeichert, 90 Tage gleitend, Name des Geräts).
 - `recipes`: id, title, description (optional), ingredients (Liste von Zeilen; eine Zeile kann eine
   Abschnittsüberschrift sein), instructions (Liste von Schritten; ein Schritt kann eine Abschnittsüberschrift sein),
