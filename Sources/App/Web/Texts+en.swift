@@ -182,6 +182,7 @@ extension Texts {
         importLatestDone: { "Last import: „\($0)“." },
         importShowProgress: "Show progress",
         importShowSummary: "Show summary",
-        importServerBusy: "Others are uploading a file right now. Please try again in a moment."
+        importServerBusy: "Others are uploading a file right now. Please try again in a moment.",
+        servingsCount: { $0 == "1" ? "1 serving" : "\($0) servings" }
     )
 }
