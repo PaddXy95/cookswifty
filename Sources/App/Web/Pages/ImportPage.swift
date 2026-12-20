@@ -22,7 +22,7 @@ struct ImportPage: HTML {
 
     private var uploadForm: some HTML {
         form(.class("import-form card"), .method(.post), .action("/recipes/import-file"),
-             .custom(name: "enctype", value: "multipart/form-data")) {
+             .custom(name: "enctype", value: "multipart/form-data"), .data("busy", value: texts.importBusy)) {
             h1 { texts.newRecipeTitle }
             if let error {
                 p(.class("error"), .custom(name: "role", value: "alert")) { error }
@@ -37,6 +37,8 @@ struct ImportPage: HTML {
                 }
             }
             button(.type(.submit), .class("primary")) { texts.importButton }
+            p(.class("busy-status muted"), .custom(name: "role", value: "status"), .hidden) { texts.importBusyHint }
+            script(.src(AssetVersion.path("/js/busy.js")), .custom(name: "defer", value: "")) {}
         }
     }
 }

@@ -44,6 +44,9 @@ struct FileImportTests {
             #expect(page.body.contains(#"action="/recipes/import-file""#))
             #expect(page.body.contains(#"accept=".json,.zip,application/json,application/zip""#))
             #expect(page.body.contains("docs/import.md"))
+            #expect(page.body.contains(#"data-busy="\#(Texts.de.importBusy)""#))
+            #expect(page.body.contains(Texts.de.importBusyHint))
+            #expect(page.body.contains("/js/busy.js"))
             #expect(page.body.contains(#"class="active" aria-current="page">\#(Texts.de.fromFile)"#))
         }
     }

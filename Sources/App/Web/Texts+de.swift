@@ -163,6 +163,9 @@ extension Texts {
         fileTooLarge: "Die Datei ist zu groß.",
         fileUnreadable: "Die Datei konnte nicht gelesen werden.",
         importNoTitle: "Rezept ohne Titel.",
-        noteSourceDropped: "Quelle ist keine Web-Adresse und wurde weggelassen:"
+        noteSourceDropped: "Quelle ist keine Web-Adresse und wurde weggelassen:",
+        importBusy: "Wird importiert …",
+        importBusyHint: "Der Import läuft. Bei großen Exporten mit vielen Bildern kann das einige Minuten dauern – bitte die Seite offen lassen.",
+        loadBusy: "Rezept wird geladen …"
     )
 }

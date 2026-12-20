@@ -200,6 +200,10 @@ struct Texts: Sendable {
     let importNoTitle: String
     let noteSourceDropped: String
 
+    let importBusy: String
+    let importBusyHint: String
+    let loadBusy: String
+
     /// The texts of a language.
     /// - Parameter language: The language.
     /// - Returns: `de` or `en`.

@@ -163,6 +163,9 @@ extension Texts {
         fileTooLarge: "The file is too large.",
         fileUnreadable: "The file could not be read.",
         importNoTitle: "Recipe without a title.",
-        noteSourceDropped: "Source is not a web address and was left out:"
+        noteSourceDropped: "Source is not a web address and was left out:",
+        importBusy: "Importing …",
+        importBusyHint: "The import is running. Large exports with many images can take a few minutes – please keep this page open.",
+        loadBusy: "Loading recipe …"
     )
 }

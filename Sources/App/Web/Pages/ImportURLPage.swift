@@ -10,7 +10,7 @@ struct ImportURLPage: HTML {
     var body: some HTML {
         PageLayout(title: texts.newRecipeTitle, nav: nav, texts: texts) {
             NewRecipeTabs(active: .url, texts: texts)
-            form(.class("import-form card"), .method(.post), .action("/recipes/import-url")) {
+            form(.class("import-form card"), .method(.post), .action("/recipes/import-url"), .data("busy", value: texts.loadBusy)) {
                 h1 { texts.newRecipeTitle }
                 if let error {
                     p(.class("error"), .custom(name: "role", value: "alert")) { error }
@@ -22,6 +22,7 @@ struct ImportURLPage: HTML {
                     span(.class("hint")) { texts.urlHint }
                 }
                 button(.type(.submit), .class("primary")) { texts.loadRecipe }
+                script(.src(AssetVersion.path("/js/busy.js")), .custom(name: "defer", value: "")) {}
             }
         }
     }
