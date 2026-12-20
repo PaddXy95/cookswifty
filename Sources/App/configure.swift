@@ -53,6 +53,7 @@ func configure(_ app: Application, config: AppConfig, oidcProvider: (any OIDCPro
 
     app.asyncCommands.use(CheckConfigCommand(), as: "check-config")
     _ = app.oidcUsedStates
+    app.images = ImageStore(directory: URL(fileURLWithPath: config.dataDirectory).appendingPathComponent("images"))
 
     try routes(app)
     try await app.autoMigrate()

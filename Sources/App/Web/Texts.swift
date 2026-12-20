@@ -54,6 +54,10 @@ struct Texts: Sendable {
     let starsInvalid: String
     let commentTooLong: String
 
+    // MARK: Images
+    let imageInvalid: String
+    let imageTooLarge: String
+
     /// The texts of a language.
     /// - Parameter language: The language.
     /// - Returns: `de` or `en`.

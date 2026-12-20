@@ -37,6 +37,8 @@ extension Texts {
         tooManyItems: "Höchstens 500 Zutaten bzw. Schritte.",
         itemTooLong: "Eine Zutat oder ein Schritt darf höchstens 1.000 Zeichen haben.",
         starsInvalid: "Bitte 1 bis 5 Sterne wählen.",
-        commentTooLong: "Der Kommentar darf höchstens 5.000 Zeichen haben."
+        commentTooLong: "Der Kommentar darf höchstens 5.000 Zeichen haben.",
+        imageInvalid: "Das Bild muss ein JPEG, PNG oder WebP sein.",
+        imageTooLarge: "Das Bild darf höchstens 10 MB groß sein."
     )
 }

@@ -9,6 +9,7 @@ func routes(_ app: Application) throws {
     app.get("version") { _ in AppVersion.current }
     AuthController().register(on: app)
     DevLoginController().register(on: app)
+    ImageController().register(on: app.protected)
 }
 
 extension Application {

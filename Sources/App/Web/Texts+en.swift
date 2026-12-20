@@ -37,6 +37,8 @@ extension Texts {
         tooManyItems: "At most 500 ingredients or steps.",
         itemTooLong: "An ingredient or step can have at most 1,000 characters.",
         starsInvalid: "Please choose 1 to 5 stars.",
-        commentTooLong: "The comment can have at most 5,000 characters."
+        commentTooLong: "The comment can have at most 5,000 characters.",
+        imageInvalid: "The image must be a JPEG, PNG or WebP.",
+        imageTooLarge: "The image can be at most 10 MB."
     )
 }
