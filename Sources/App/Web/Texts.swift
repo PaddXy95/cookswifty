@@ -1,0 +1,69 @@
+import Foundation
+import Vapor
+
+/// Every text the user sees, one complete instance per language (`Texts.de`, `Texts.en`).
+///
+/// Each instance has to set every property, so the compiler guarantees that no language misses a text. Texts with
+/// values are closures.
+struct Texts: Sendable {
+    /// `de` or `en`, for `<html lang>` and formatting.
+    let languageCode: String
+    /// Locale for numbers and dates.
+    let localeIdentifier: String
+
+    // MARK: Shell
+    let navRecipes: String
+    let navNewRecipe: String
+    let navAccount: String
+    let navAdmin: String
+    let logout: String
+    let menu: String
+    let openMenu: String
+
+    // MARK: Errors
+    let errorTitle: @Sendable (UInt) -> String
+    let backToStart: String
+    let notFound: String
+    let forbidden: String
+    let badRequest: String
+    let requestTooLarge: String
+    let internalError: String
+    let originRejected: String
+    let originMissing: String
+
+    /// The texts of a language.
+    /// - Parameter language: The language.
+    /// - Returns: `de` or `en`.
+    static func `for`(_ language: Language) -> Texts {
+        switch language {
+        case .de: .de
+        case .en: .en
+        }
+    }
+
+    /// A number in the language's format.
+    /// - Parameters:
+    ///   - value: The number.
+    ///   - fractionDigits: Digits after the separator.
+    /// - Returns: E.g. „4,3“ (de) or "4.3" (en).
+    func number(_ value: Double, fractionDigits: Int) -> String {
+        value.formatted(.number.precision(.fractionLength(fractionDigits)).locale(Locale(identifier: localeIdentifier)))
+    }
+
+    /// A date in the language's medium format.
+    /// - Parameter date: The date.
+    /// - Returns: E.g. „20.12.2026“ (de) or "Dec 20, 2026" (en).
+    func date(_ date: Date) -> String {
+        date.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale(identifier: localeIdentifier)))
+    }
+}
+
+extension Application {
+    /// The texts of the configured language.
+    var texts: Texts { Texts.for(appConfig.language) }
+}
+
+extension Request {
+    /// The texts of the configured language.
+    var texts: Texts { application.texts }
+}

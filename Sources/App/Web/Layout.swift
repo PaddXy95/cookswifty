@@ -1,0 +1,65 @@
+import Elementary
+
+/// The pages that can be active in the navigation.
+enum NavItem: Sendable, Equatable {
+    case recipes, newRecipe, account, admin
+}
+
+/// What the page shell needs to know about the signed-in user and the current page (built per request by `req.nav(_:)`).
+struct NavContext: Sendable {
+    /// Shown next to the logout button.
+    let displayName: String
+    /// Adds the admin menu entry.
+    let isAdmin: Bool
+    /// The page being rendered; its menu entry is highlighted.
+    let active: NavItem
+}
+
+/// The HTML document shell of every page: head, optional navigation and `main` with the `#flash` region.
+struct PageLayout<Content: HTML>: HTMLDocument {
+    let pageTitle: String
+    let nav: NavContext?
+    let texts: Texts
+    let content: Content
+
+    /// Creates the shell around a page's content.
+    /// - Parameters:
+    ///   - title: Page-specific part of the document title („ · CookSwifty“ is appended).
+    ///   - nav: Navigation context, or nil for a page without navigation (login, errors).
+    ///   - texts: The texts of the instance language.
+    ///   - content: The page content.
+    init(title: String, nav: NavContext?, texts: Texts, @ContentBuilder content: () -> Content) {
+        self.pageTitle = title
+        self.nav = nav
+        self.texts = texts
+        self.content = content()
+    }
+
+    var title: String { "\(pageTitle) · CookSwifty" }
+    var lang: String { texts.languageCode }
+    var bodyAttributes: [HTMLAttribute<HTMLTag.body>] { nav == nil ? [.class("auth")] : [] }
+
+    /// Viewport (with safe areas), htmx config (error responses are swapped too, a 204 is not), theme colors for light
+    /// and dark, icons, the web manifest, and the stylesheet and htmx with their fingerprints.
+    var head: some HTML {
+        meta(.name(.viewport), .content("width=device-width, initial-scale=1, viewport-fit=cover"))
+        meta(.name("htmx-config"), .content(#"{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"[45]..","swap":true,"error":true}]}"#))
+        meta(.name("theme-color"), .content("#f7f3ee"), .custom(name: "media", value: "(prefers-color-scheme: light)"))
+        meta(.name("theme-color"), .content("#16130f"), .custom(name: "media", value: "(prefers-color-scheme: dark)"))
+        link(.rel(.icon), .href("/favicon.svg"), .custom(name: "type", value: "image/svg+xml"))
+        link(.rel("apple-touch-icon"), .href("/apple-touch-icon.png"))
+        link(.rel("manifest"), .href("/manifest.webmanifest"))
+        link(.rel(.stylesheet), .href(AssetVersion.path("/css/app.css")))
+        script(.src(AssetVersion.path("/js/htmx.min.js"))) {}
+    }
+
+    var body: some HTML {
+        if let nav {
+            SiteNav(context: nav, texts: texts)
+        }
+        main(.class("page")) {
+            div(.id("flash"), .custom(name: "aria-live", value: "polite")) {}
+            content
+        }
+    }
+}

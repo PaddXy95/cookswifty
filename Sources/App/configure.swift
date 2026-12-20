@@ -23,6 +23,13 @@ func configure(_ app: Application, config: AppConfig, oidcProvider: (any OIDCPro
     app.oidcProvider = oidcProvider ?? LiveOIDCProvider(config: config.oidc, transport: VaporOIDCTransport(client: app.client),
                                                         logger: app.logger)
 
+    app.middleware = Middlewares()
+    app.middleware.use(FrameDenyMiddleware())
+    app.middleware.use(HTMLErrorMiddleware())
+    app.middleware.use(FileMiddleware(publicDirectory: app.directory.publicDirectory))
+    AssetVersion.configure(publicDirectory: app.directory.publicDirectory, logger: app.logger)
+    app.middleware.use(OriginCheckMiddleware(allowedOrigin: config.publicOrigin))
+
     app.http.server.configuration.hostname = config.host
     app.http.server.configuration.port = config.port
 
