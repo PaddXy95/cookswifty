@@ -7,17 +7,13 @@ import VaporTesting
 
 @Suite("RatingService")
 struct RatingServiceTests {
-    @Test func setStarsAndComment() async throws {
+    @Test func setAndReadOwnStars() async throws {
         try await withTestApp { app in
             let anna = try await createUser(app)
             let recipe = try await seedRecipe(app, title: "Brot", by: anna)
             let ratings = RatingService(db: app.db, texts: .de)
-            try await ratings.set(recipeID: recipe.requireID(), user: anna, stars: 4, comment: "  knusprig  ")
-            let views = try await ratings.ratings(for: recipe.requireID())
-            #expect(views.count == 1)
-            #expect(views[0].stars == 4)
-            #expect(views[0].comment == "knusprig")
-            #expect(views[0].displayName == "Anna")
+            try await ratings.set(recipeID: recipe.requireID(), user: anna, stars: 4)
+            #expect(try await ratings.stars(recipeID: recipe.requireID(), userID: anna.requireID()) == 4)
         }
     }
 
@@ -28,7 +24,7 @@ struct RatingServiceTests {
             let ratings = RatingService(db: app.db, texts: .de)
             for stars in [0, 6] {
                 do {
-                    try await ratings.set(recipeID: recipe.requireID(), user: anna, stars: stars, comment: nil)
+                    try await ratings.set(recipeID: recipe.requireID(), user: anna, stars: stars)
                     Issue.record("expected 422")
                 } catch let error as any AbortError {
                     #expect(error.status == .unprocessableEntity)
@@ -37,24 +33,13 @@ struct RatingServiceTests {
         }
     }
 
-    @Test func commentTooLongRejected() async throws {
-        try await withTestApp { app in
-            let anna = try await createUser(app)
-            let recipe = try await seedRecipe(app, title: "Brot", by: anna)
-            await #expect(throws: (any Error).self) {
-                try await RatingService(db: app.db, texts: .de).set(recipeID: recipe.requireID(), user: anna, stars: nil,
-                                                                     comment: String(repeating: "x", count: 5_001))
-            }
-        }
-    }
-
-    @Test func emptyRatingDeletesRow() async throws {
+    @Test func nilStarsDeleteTheRating() async throws {
         try await withTestApp { app in
             let anna = try await createUser(app)
             let recipe = try await seedRecipe(app, title: "Brot", by: anna)
             let ratings = RatingService(db: app.db, texts: .de)
-            try await ratings.set(recipeID: recipe.requireID(), user: anna, stars: 4, comment: nil)
-            try await ratings.set(recipeID: recipe.requireID(), user: anna, stars: nil, comment: "   ")
+            try await ratings.set(recipeID: recipe.requireID(), user: anna, stars: 4)
+            try await ratings.set(recipeID: recipe.requireID(), user: anna, stars: nil)
             #expect(try await RecipeRating.query(on: app.db).count() == 0)
         }
     }
@@ -64,27 +49,27 @@ struct RatingServiceTests {
             let anna = try await createUser(app)
             let recipe = try await seedRecipe(app, title: "Brot", by: anna)
             let ratings = RatingService(db: app.db, texts: .de)
-            try await ratings.set(recipeID: recipe.requireID(), user: anna, stars: 2, comment: nil)
-            try await ratings.set(recipeID: recipe.requireID(), user: anna, stars: 5, comment: "doch gut")
-            let views = try await ratings.ratings(for: recipe.requireID())
-            #expect(views.count == 1)
-            #expect(views[0].stars == 5)
+            try await ratings.set(recipeID: recipe.requireID(), user: anna, stars: 2)
+            try await ratings.set(recipeID: recipe.requireID(), user: anna, stars: 5)
+            #expect(try await RecipeRating.query(on: app.db).count() == 1)
+            #expect(try await ratings.stars(recipeID: recipe.requireID(), userID: anna.requireID()) == 5)
         }
     }
 
-    @Test func averageCountsOnlyStars() async throws {
+    @Test func everyoneSeesOnlyTheirOwnStars() async throws {
         try await withTestApp { app in
             let anna = try await createUser(app, subject: "anna")
             let bea = try await createUser(app, subject: "bea", name: "Bea")
-            let carl = try await createUser(app, subject: "carl", name: "Carl")
             let recipe = try await seedRecipe(app, title: "Brot", by: anna)
             let ratings = RatingService(db: app.db, texts: .de)
-            try await ratings.set(recipeID: recipe.requireID(), user: anna, stars: 4, comment: nil)
-            try await ratings.set(recipeID: recipe.requireID(), user: bea, stars: 5, comment: nil)
-            try await ratings.set(recipeID: recipe.requireID(), user: carl, stars: nil, comment: "nicht probiert")
-            let summary = try #require(try await RecipeService(db: app.db, texts: .de).list(query: nil, sort: .newest).first)
-            #expect(summary.averageStars == 4.5)
-            #expect(summary.ratingCount == 2)
+            try await ratings.set(recipeID: recipe.requireID(), user: anna, stars: 5)
+            try await ratings.set(recipeID: recipe.requireID(), user: bea, stars: 2)
+            let service = RecipeService(db: app.db, texts: .de)
+            #expect(try await service.list(query: nil, sort: .newest, for: anna.requireID()).first?.myStars == 5)
+            #expect(try await service.list(query: nil, sort: .newest, for: bea.requireID()).first?.myStars == 2)
+            let carl = try await createUser(app, subject: "carl", name: "Carl")
+            let none = try await service.list(query: nil, sort: .newest, for: carl.requireID()).first?.myStars
+            #expect(none == nil)
         }
     }
 }

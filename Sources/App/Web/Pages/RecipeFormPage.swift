@@ -53,7 +53,8 @@ struct RecipeForm: Content {
     }
 }
 
-/// Create or edit a recipe. Plan 3 adds „from URL“ and „import file“ to the new-recipe page.
+/// Create or edit a recipe: on wide screens three columns (photo, title, numbers, description and source | ingredients |
+/// steps), on phones one. Plan 3 adds „from URL“ and „import file“ above it.
 struct RecipeFormPage: HTML {
     let nav: NavContext
     let values: RecipeForm
@@ -64,72 +65,83 @@ struct RecipeFormPage: HTML {
 
     private var action: String { recipe?.id.map { "/recipes/\($0.uuidString)" } ?? "/recipes" }
     private var cancelLink: String { recipe?.id.map { "/recipes/\($0.uuidString)" } ?? "/" }
+    private var title: String { recipe == nil ? texts.newRecipeTitle : texts.editRecipeTitle }
 
     var body: some HTML {
-        PageLayout(title: recipe == nil ? texts.newRecipeTitle : texts.editRecipeTitle, nav: nav, texts: texts) {
-            h1 { recipe == nil ? texts.newRecipeTitle : texts.editRecipeTitle }
-            if !errors.isEmpty {
-                div(.class("error"), .custom(name: "role", value: "alert")) {
-                    p { texts.formHasErrors }
-                    ul { for error in errors { li { error } } }
-                }
-            }
-            form(.class("recipe-form"), .method(.post), .action(action), .custom(name: "enctype", value: "multipart/form-data")) {
-                label {
-                    texts.titleLabel
-                    input(.type(.text), .name("title"), .value(values.title), .required, .custom(name: "maxlength", value: "200"))
-                }
-                label {
-                    texts.descriptionLabel
-                    textarea(.name("description"), .custom(name: "rows", value: "3")) { values.description ?? "" }
-                }
-                div(.class("row")) {
-                    label {
-                        texts.servings
-                        input(.type(.text), .name("servings"), .value(values.servings ?? ""))
-                    }
-                    minutesField("prepMinutes", texts.prepMinutesLabel, values.prepMinutes)
-                    minutesField("cookMinutes", texts.cookMinutesLabel, values.cookMinutes)
-                    minutesField("totalMinutes", texts.totalMinutesLabel, values.totalMinutes)
-                }
-                label {
-                    texts.sourceLabel
-                    input(.type(.url), .name("sourceURL"), .value(values.sourceURL ?? ""), .placeholder("https://"))
-                }
-                label {
-                    texts.ingredients
-                    textarea(.name("ingredients"), .custom(name: "rows", value: "10")) { values.ingredients ?? "" }
-                }
-                p(.class("hint")) { texts.headingHint }
-                label {
-                    texts.steps
-                    textarea(.name("instructions"), .custom(name: "rows", value: "14")) { values.instructions ?? "" }
-                }
-                p(.class("hint")) { texts.stepsHint }
-                if let image = recipe?.imageFile {
-                    img(.class("form-image"), .src("/images/\(image)"), .alt(""))
-                    label(.class("checkbox")) {
-                        input(.type(.checkbox), .name("removeImage"), .value("on"))
-                        texts.removeImage
-                    }
-                }
-                label {
-                    texts.imageLabel
-                    input(.type(.file), .name("image"), .custom(name: "accept", value: "image/jpeg,image/png,image/webp"))
-                }
-                div(.class("actions")) {
-                    button(.type(.submit), .class("primary")) { texts.save }
+        PageLayout(title: title, nav: nav, texts: texts) {
+            form(.id("recipe-form"), .class("recipe-form"), .method(.post), .action(action), .custom(name: "enctype", value: "multipart/form-data")) {
+                div(.class("form-head")) {
+                    h1 { title }
                     a(.class("button"), .href(cancelLink)) { texts.cancel }
+                    button(.type(.submit), .class("primary")) { texts.save }
+                }
+                if !errors.isEmpty {
+                    div(.class("form-errors error"), .custom(name: "role", value: "alert")) {
+                        p(.style("margin: 0 0 4px; font-weight: 700")) { texts.formHasErrors }
+                        ul(.style("margin: 0; padding-left: 20px")) { for error in errors { li { error } } }
+                    }
+                }
+                div(.class("form-grid")) {
+                    div(.class("form-basics")) {
+                        label(.class("photo")) {
+                            if let image = recipe?.imageFile {
+                                img(.src("/images/\(image)"), .alt(""))
+                            } else {
+                                Icon(name: .camera, size: 24)
+                                span { texts.photo }
+                            }
+                            input(.type(.file), .name("image"), .id("image-input"), .custom(name: "accept", value: "image/jpeg,image/png,image/webp"),
+                                  .custom(name: "aria-label", value: recipe?.imageFile == nil ? texts.photo : texts.changePhoto))
+                        }
+                        field(texts.titleLabel, extraClass: "title-field") {
+                            input(.type(.text), .name("title"), .value(values.title), .required, .custom(name: "maxlength", value: "200"))
+                        }
+                        if recipe?.imageFile != nil {
+                            label(.class("checkbox")) {
+                                input(.type(.checkbox), .name("removeImage"), .value("on"))
+                                texts.removeImage
+                            }
+                        }
+                        div(.class("numbers")) {
+                            field(texts.servings) { input(.type(.text), .name("servings"), .value(values.servings ?? "")) }
+                            minutesField("prepMinutes", texts.prepMinutesLabel, values.prepMinutes)
+                            minutesField("cookMinutes", texts.cookMinutesLabel, values.cookMinutes)
+                            minutesField("totalMinutes", texts.totalMinutesLabel, values.totalMinutes)
+                        }
+                        field(texts.descriptionLabel) {
+                            textarea(.name("description"), .custom(name: "rows", value: "3"), .style("min-height: 5rem")) { values.description ?? "" }
+                        }
+                        field(texts.sourceLabel) {
+                            input(.type(.url), .name("sourceURL"), .value(values.sourceURL ?? ""), .placeholder("https://"))
+                        }
+                    }
+                    field(texts.ingredients, hint: texts.headingHint, extraClass: "tall") {
+                        textarea(.name("ingredients"), .custom(name: "rows", value: "10")) { values.ingredients ?? "" }
+                    }
+                    field(texts.steps, hint: texts.stepsHint, extraClass: "tall") {
+                        textarea(.name("instructions"), .custom(name: "rows", value: "10")) { values.instructions ?? "" }
+                    }
                 }
             }
+            script(.src(AssetVersion.path("/js/form.js")), .custom(name: "defer", value: "")) {}
+        }
+    }
+
+    private func field(_ title: String, hint: String? = nil, extraClass: String = "", @HTMLBuilder control: () -> some HTML) -> some HTML {
+        label(.class("field \(extraClass)")) {
+            span(.class("field-label")) { title }
+            control()
+            if let hint { span(.class("hint")) { hint } }
         }
     }
 
     private func minutesField(_ name: String, _ title: String, _ value: String?) -> some HTML {
-        label {
-            title
-            input(.type(.text), .name(name), .value(value ?? ""), .custom(name: "inputmode", value: "numeric"),
-                  .custom(name: "pattern", value: "[0-9]*"))
+        field(title) {
+            span(.class("unit-input")) {
+                input(.type(.text), .name(name), .value(value ?? ""), .custom(name: "inputmode", value: "numeric"),
+                      .custom(name: "pattern", value: "[0-9]*"))
+                span(.class("unit"), .custom(name: "aria-hidden", value: "true")) { texts.minutesUnit }
+            }
         }
     }
 }

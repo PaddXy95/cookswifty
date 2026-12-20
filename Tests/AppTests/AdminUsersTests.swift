@@ -160,7 +160,7 @@ struct AdminUsersTests {
             let bea = try await login(app, fake, subject: "bea", name: "Bea")
             let beaUser = try await user(app, "bea")
             let recipe = try await seedRecipe(app, title: "Brot", by: beaUser)
-            try await RatingService(db: app.db, texts: .de).set(recipeID: recipe.requireID(), user: beaUser, stars: 5, comment: nil)
+            try await RatingService(db: app.db, texts: .de).set(recipeID: recipe.requireID(), user: beaUser, stars: 5)
             let result = try await browserPost(app, "/admin/users/\(try beaUser.requireID())/delete", form: [:],
                                                headers: admin.adding(["HX-Request": "true"]))
             #expect(result.status == .ok)

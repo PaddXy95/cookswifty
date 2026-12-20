@@ -410,3 +410,19 @@ Gebaut wie bei WatchSwifty:
 - Genaue Gestaltung der Seiten im Rahmen der Skizzen und der Regeln unter „Mobil“.
 - Ob Durchschnittssterne als Spalte gecacht oder pro Abfrage berechnet werden.
 - Form der Texttabelle (Swift-Typ oder String Catalog).
+
+## Nachträge (2026-12-20, nach dem ersten Durchlauf mit dem Nutzer)
+- **Bewertung nur für sich:** Jeder sieht nur seine eigenen Sterne (Karte, Kachel, Sortierung „Meine Bewertung“).
+  Es gibt keinen Durchschnitt und keine Sterne anderer. Vergeben über fünf große Sterne, die beim Antippen speichern.
+- **Kommentare statt eines Kommentars:** Jeder kann beliebig viele Kommentare mit Datum und Uhrzeit schreiben; alle
+  sehen alle Kommentare mit Namen. Löschen dürfen Autor und Admins. Bestehende Einzelkommentare werden übernommen.
+  (Mealie-Import, Plan 3: Kommentare werden zu Einträgen dieser Liste.)
+- **Portionen umrechnen (ersetzt das Nicht-Ziel):** Auf der Rezeptseite − und + an den Portionen; Mengen am
+  Zeilenanfang der Zutaten („500 g“, „1,5 kg“, „1/2“, „½“, „2-3“) werden im Browser umgerechnet, nichts wird
+  gespeichert. Zeilen ohne Menge bleiben unverändert.
+- **„Noch eins“ entfällt** auf der Rezeptseite; der Würfel im Kopf bleibt.
+- **Rückmeldung beim Speichern:** „✓ Gespeichert“ bei Sternen und Kommentaren, „Rezept gespeichert.“ nach dem Formular.
+- **Logging:** Standard `info` auch im Docker-Image (Vapor nimmt sonst `notice`). `info`: Start, Anmeldungen, neue
+  Konten, Rezept angelegt/geändert/gelöscht; `notice`: Admin-Aktionen; `debug`: jede Anfrage, Bewertungen, Kommentare.
+- **Gestaltung:** Menü oben, Karten im Stil „B · App“, Formular im Aufbau „C · Kompakt“ (Mockups: Artifact
+  „CookSwifty Layout-Vorschläge“, Seite „Auswahl“).

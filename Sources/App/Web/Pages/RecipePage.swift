@@ -1,13 +1,17 @@
 import Elementary
 import Foundation
 
-/// A recipe: image, facts, ingredients, numbered steps, the action bar (with keep-screen-on) and the ratings.
+/// A recipe: image banner with the content sheet over its edge, title with the actions (keep screen on, edit; fixed to the bottom on phones), tiles for servings, time and rating, then ingredients and steps (tabs on phones,
+/// side by side on wide screens), the ratings and delete.
 struct RecipePage: HTML {
     let nav: NavContext
     let recipe: Recipe
-    let ratings: RatingsBlock
+    let myRating: MyRatingBlock
+    let comments: CommentsBlock
+    let myStars: Int?
+    /// Set right after saving the form („Rezept gespeichert.“).
+    let justSaved: Bool
     let canDelete: Bool
-    let hasOthers: Bool
     let texts: Texts
 
     private var id: String { recipe.id?.uuidString ?? "" }
@@ -27,51 +31,6 @@ struct RecipePage: HTML {
         return result
     }
 
-    var body: some HTML {
-        PageLayout(title: recipe.title, nav: nav, texts: texts) {
-            article(.class("recipe")) {
-                if let image = recipe.imageFile {
-                    img(.class("recipe-image"), .src("/images/\(image)"), .alt(""))
-                }
-                h1 { recipe.title }
-                facts
-                if let description = recipe.descriptionText {
-                    p(.class("recipe-description")) { description }
-                }
-                div(.class("recipe-columns")) {
-                    section(.class("ingredients")) {
-                        h2 { texts.ingredients }
-                        for (heading, items) in sections(recipe.ingredients) {
-                            if let heading { h3 { heading } }
-                            if !items.isEmpty {
-                                ul { for item in items { li { item } } }
-                            }
-                        }
-                    }
-                    section(.class("steps")) {
-                        h2 { texts.steps }
-                        for part in numbered {
-                            if let heading = part.heading { h3 { heading } }
-                            if !part.items.isEmpty {
-                                ol(.custom(name: "start", value: String(part.start))) { for item in part.items { li { item } } }
-                            }
-                        }
-                    }
-                }
-                actionBar
-            }
-            ratings
-            if canDelete {
-                form(.class("danger-zone"), .method(.post), .action("/recipes/\(id)/delete"),
-                     .custom(name: "hx-post", value: "/recipes/\(id)/delete"),
-                     .custom(name: "hx-confirm", value: texts.confirmDelete(recipe.title))) {
-                    button(.type(.submit), .class("danger")) { texts.delete }
-                }
-            }
-            script(.src(AssetVersion.path("/js/wakelock.js")), .custom(name: "defer", value: "")) {}
-        }
-    }
-
     /// Step sections with the number their first step continues from.
     private var numbered: [(heading: String?, items: [String], start: Int)] {
         var next = 1
@@ -81,40 +40,154 @@ struct RecipePage: HTML {
         }
     }
 
-    @HTMLBuilder private var facts: some HTML {
-        let entries: [(String, String)] = [
-            recipe.servings.map { (texts.servings, $0) },
-            recipe.prepMinutes.map { (texts.prepTime, texts.minutes($0)) },
-            recipe.cookMinutes.map { (texts.cookTime, texts.minutes($0)) },
-            recipe.totalMinutes.map { (texts.totalTime, texts.minutes($0)) },
-        ].compactMap { $0 }
-        if !entries.isEmpty || recipe.sourceURL != nil {
-            div(.class("recipe-meta")) {
-                for (label, value) in entries {
-                    span { "\(label): \(value)" }
+    private var stepCount: Int { recipe.instructions.filter { !$0.isHeading }.count }
+
+    var body: some HTML {
+        PageLayout(title: recipe.title, nav: nav, texts: texts) {
+            if justSaved {
+                p(.class("notice"), .custom(name: "role", value: "status")) { "✓ \(texts.recipeSaved)" }
+            }
+            if let image = recipe.imageFile {
+                div(.class("recipe-hero")) { img(.class("recipe-image"), .src("/images/\(image)"), .alt("")) }
+            }
+            article(.class("recipe-sheet recipe")) {
+                div(.class("recipe-title")) {
+                    h1 { recipe.title }
+                    actionBar
                 }
-                if let source = recipe.sourceURL {
-                    span {
-                        "\(texts.source): "
-                        a(.href(source), .target(.blank), .rel("noopener noreferrer")) { URL(string: source)?.host ?? source }
+                if let description = recipe.descriptionText {
+                    p(.class("recipe-description")) { description }
+                }
+                tiles
+                input(.type(.radio), .name("recipe-tab"), .id("tab-ingredients"), .class("tab-radio"), .checked)
+                input(.type(.radio), .name("recipe-tab"), .id("tab-steps"), .class("tab-radio"))
+                div(.class("tabs")) {
+                    label(.for("tab-ingredients")) { texts.ingredients }
+                    label(.for("tab-steps")) { "\(texts.steps) · \(stepCount)" }
+                }
+                div(.class("recipe-columns")) {
+                    section(.class("ingredients")) {
+                        h2 { texts.ingredients }
+                        for (heading, items) in sections(recipe.ingredients) {
+                            if let heading { h3 { heading } }
+                            if !items.isEmpty {
+                                ul { for item in items { IngredientLine(text: item) } }
+                            }
+                        }
+                    }
+                    section(.class("steps")) {
+                        h2 { texts.steps }
+                        for part in numbered {
+                            if let heading = part.heading { h3 { heading } }
+                            if !part.items.isEmpty {
+                                ol(.custom(name: "start", value: String(part.start)), .style("counter-reset: step \(part.start - 1)")) {
+                                    for item in part.items { li { item } }
+                                }
+                            }
+                        }
                     }
                 }
             }
+            section(.class("ratings")) {
+                h2(.class("visually-hidden")) { texts.ratingsTitle }
+                myRating
+            }
+            comments
+            if canDelete {
+                form(.class("danger-zone"), .method(.post), .action("/recipes/\(id)/delete"),
+                     .custom(name: "hx-post", value: "/recipes/\(id)/delete"),
+                     .custom(name: "hx-confirm", value: texts.confirmDelete(recipe.title))) {
+                    button(.type(.submit), .class("danger")) { texts.delete }
+                }
+            }
+            script(.src(AssetVersion.path("/js/wakelock.js")), .custom(name: "defer", value: "")) {}
+            script(.src(AssetVersion.path("/js/servings.js")), .custom(name: "defer", value: "")) {}
+        }
+    }
+
+    @HTMLBuilder private var tiles: some HTML {
+        div(.class("tiles")) {
+            if let servings = recipe.servings {
+                if let base = Quantity.baseServings(servings) {
+                    ServingsStepper(servings: servings, base: base, texts: texts)
+                } else {
+                    tile(texts.servings) { servings }
+                }
+            }
+            if let minutes = recipe.displayMinutes {
+                tile(texts.timeLabel) { texts.minutes(minutes) }
+            }
+            tile(texts.ratingLabel) {
+                if let myStars {
+                    span(.class("stars"), .custom(name: "aria-label", value: texts.myStars(myStars))) {
+                        String(repeating: "★", count: myStars)
+                        span(.class("count")) { String(repeating: "★", count: 5 - myStars) }
+                    }
+                } else {
+                    texts.noRating
+                }
+            }
+        }
+        if let source = recipe.sourceURL {
+            p(.class("recipe-source")) {
+                "\(texts.source): "
+                a(.href(source), .target(.blank), .rel("noopener noreferrer")) { URL(string: source)?.host ?? source }
+            }
+        }
+    }
+
+    private func tile(_ label: String, @HTMLBuilder value: () -> some HTML) -> some HTML {
+        div(.class("tile")) {
+            span(.class("tile-label")) { label }
+            span(.class("tile-value")) { value() }
         }
     }
 
     @HTMLBuilder private var actionBar: some HTML {
         div(.class("recipe-bar")) {
-            label(.id("wake-lock"), .class("checkbox"), .hidden) {
+            label(.id("wake-lock"), .class("switch"), .hidden) {
+                Icon(name: .screen, size: 18)
+                span { texts.keepScreenOn }
                 input(.type(.checkbox))
-                texts.keepScreenOn
             }
-            a(.class("button"), .href("/recipes/\(id)/edit")) { texts.edit }
-            if hasOthers {
-                a(.class("button"), .href("/random?not=\(id)"), .custom(name: "aria-label", value: texts.anotherOne)) {
-                    "🎲"
-                    span(.class("wide-label")) { texts.anotherOne }
-                }
+            a(.class("button"), .href("/recipes/\(id)/edit"), .custom(name: "aria-label", value: texts.edit)) {
+                Icon(name: .edit, size: 18)
+                span(.class("wide-label")) { texts.edit }
+            }
+        }
+    }
+}
+
+/// An ingredient; a leading amount is marked so `servings.js` can scale it.
+struct IngredientLine: HTML {
+    let text: String
+
+    var body: some HTML {
+        if let quantity = Quantity.parse(text) {
+            li(.data("qty", value: Quantity.attribute(quantity.low))) {
+                span(.class("qty")) { quantity.text }
+                quantity.rest
+            }
+            .attributes(.data("qty2", value: Quantity.attribute(quantity.high ?? 0)), when: quantity.high != nil)
+        } else {
+            li { text }
+        }
+    }
+}
+
+/// The servings tile with − and + (shown by `servings.js`), which scale the marked ingredient amounts.
+struct ServingsStepper: HTML {
+    let servings: String
+    let base: Double
+    let texts: Texts
+
+    var body: some HTML {
+        div(.class("tile servings"), .id("servings"), .data("base", value: Quantity.attribute(base))) {
+            span(.class("tile-label")) { texts.servings }
+            div(.class("stepper")) {
+                button(.type(.button), .class("step"), .data("step", value: "-1"), .custom(name: "aria-label", value: texts.fewerServings), .hidden) { "−" }
+                span(.class("tile-value"), .custom(name: "aria-live", value: "polite")) { servings }
+                button(.type(.button), .class("step"), .data("step", value: "1"), .custom(name: "aria-label", value: texts.moreServings), .hidden) { "+" }
             }
         }
     }

@@ -59,7 +59,7 @@ struct RecipeServiceTests {
             try await seedRecipe(app, title: "Apfelkuchen", by: anna)
             try await seedRecipe(app, title: "Dal", ingredients: ["Linsen", "Apfelessig"], by: anna)
             try await seedRecipe(app, title: "Brot", by: anna)
-            let titles = try await service(app).list(query: "apfel", sort: .title).map(\.title)
+            let titles = try await service(app).list(query: "apfel", sort: .title, for: anna.requireID()).map(\.title)
             #expect(titles == ["Apfelkuchen", "Dal"])
         }
     }
@@ -69,9 +69,9 @@ struct RecipeServiceTests {
             let anna = try await createUser(app)
             try await seedRecipe(app, title: "Käsekuchen", by: anna)
             try await seedRecipe(app, title: "Spätzle", ingredients: ["Käse"], by: anna)
-            #expect(try await service(app).list(query: "käse", sort: .title).count == 2)
-            #expect(try await service(app).list(query: "KÄSE", sort: .title).count == 2)
-            #expect(try await service(app).list(query: "SPÄTZLE", sort: .title).count == 1)
+            #expect(try await service(app).list(query: "käse", sort: .title, for: anna.requireID()).count == 2)
+            #expect(try await service(app).list(query: "KÄSE", sort: .title, for: anna.requireID()).count == 2)
+            #expect(try await service(app).list(query: "SPÄTZLE", sort: .title, for: anna.requireID()).count == 1)
         }
     }
 
@@ -81,8 +81,8 @@ struct RecipeServiceTests {
             try await seedRecipe(app, title: "100% Roggen", by: anna)
             try await seedRecipe(app, title: "Brot", by: anna)
             try await seedRecipe(app, title: "a_b", by: anna)
-            #expect(try await service(app).list(query: "%", sort: .title).map(\.title) == ["100% Roggen"])
-            #expect(try await service(app).list(query: "_", sort: .title).map(\.title) == ["a_b"])
+            #expect(try await service(app).list(query: "%", sort: .title, for: anna.requireID()).map(\.title) == ["100% Roggen"])
+            #expect(try await service(app).list(query: "_", sort: .title, for: anna.requireID()).map(\.title) == ["a_b"])
         }
     }
 
@@ -93,15 +93,14 @@ struct RecipeServiceTests {
             let b = try await seedRecipe(app, title: "apfel", by: anna, createdAt: Date(timeIntervalSince1970: 2_000))
             let c = try await seedRecipe(app, title: "Curry", by: anna, createdAt: Date(timeIntervalSince1970: 1_000))
             let ratings = RatingService(db: app.db, texts: .de)
-            try await ratings.set(recipeID: c.requireID(), user: anna, stars: 5, comment: nil)
-            try await ratings.set(recipeID: b.requireID(), user: anna, stars: 3, comment: nil)
-            #expect(try await service(app).list(query: nil, sort: .newest).map(\.title) == ["Brot", "apfel", "Curry"])
-            #expect(try await service(app).list(query: nil, sort: .title).map(\.title) == ["apfel", "Brot", "Curry"])
-            let byRating = try await service(app).list(query: nil, sort: .rating)
+            try await ratings.set(recipeID: c.requireID(), user: anna, stars: 5)
+            try await ratings.set(recipeID: b.requireID(), user: anna, stars: 3)
+            #expect(try await service(app).list(query: nil, sort: .newest, for: anna.requireID()).map(\.title) == ["Brot", "apfel", "Curry"])
+            #expect(try await service(app).list(query: nil, sort: .title, for: anna.requireID()).map(\.title) == ["apfel", "Brot", "Curry"])
+            let byRating = try await service(app).list(query: nil, sort: .rating, for: anna.requireID())
             #expect(byRating.map(\.title) == ["Curry", "apfel", "Brot"])
-            #expect(byRating[0].averageStars == 5)
-            #expect(byRating[0].ratingCount == 1)
-            #expect(byRating[2].averageStars == nil)
+            #expect(byRating[0].myStars == 5)
+            #expect(byRating[2].myStars == nil)
             _ = a
         }
     }
@@ -159,7 +158,7 @@ struct RecipeServiceTests {
             let recipe = try await seedRecipe(app, title: "Brot", by: anna)
             let updated = try await service(app).update(recipe.requireID(), with: RecipeInput(title: "Sauerteigbrot", ingredients: [RecipeItem(text: "Roggen", isHeading: false)]))
             #expect(updated.title == "Sauerteigbrot")
-            #expect(try await service(app).list(query: "roggen", sort: .title).count == 1)
+            #expect(try await service(app).list(query: "roggen", sort: .title, for: anna.requireID()).count == 1)
         }
     }
 
@@ -167,7 +166,7 @@ struct RecipeServiceTests {
         try await withTestApp { app in
             let anna = try await createUser(app)
             let recipe = try await seedRecipe(app, title: "Brot", by: anna)
-            try await RatingService(db: app.db, texts: .de).set(recipeID: recipe.requireID(), user: anna, stars: 4, comment: "gut")
+            try await RatingService(db: app.db, texts: .de).set(recipeID: recipe.requireID(), user: anna, stars: 4)
             _ = try await service(app).delete(recipe.requireID(), by: anna)
             #expect(try await RecipeRating.query(on: app.db).count() == 0)
         }

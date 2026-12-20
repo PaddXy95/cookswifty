@@ -49,6 +49,8 @@ struct RecipeFormTests {
             #expect(page.body.contains(#"accept="image/jpeg,image/png,image/webp""#))
             #expect(page.body.contains(Texts.de.headingHint))
             #expect(page.body.contains(#"inputmode="numeric""#))
+            #expect(page.body.contains(#"id="image-input""#))
+            #expect(page.body.contains("/js/form.js"))
         }
     }
 
@@ -64,7 +66,7 @@ struct RecipeFormTests {
             let result = try await post(app, "/recipes", form, headers: headers)
             #expect(result.status == .seeOther)
             let recipe = try #require(try await Recipe.query(on: app.db).first())
-            #expect(result.location == "/recipes/\(try recipe.requireID().uuidString)")
+            #expect(result.location == "/recipes/\(try recipe.requireID().uuidString)?saved=1")
             #expect(recipe.ingredients.first == RecipeItem(text: "Teig", isHeading: true))
             #expect(recipe.instructions.count == 2)
             #expect(recipe.prepMinutes == 20)
