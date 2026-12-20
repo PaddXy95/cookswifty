@@ -10,6 +10,9 @@ extension APIHandler {
         guard case .json(let body) = input.body else { throw APIError.invalidInput(req.texts.badRequest, status: .badRequest) }
         let (userID, deviceName) = try await req.application.authCodes.redeem(code: body.code, verifier: body.codeVerifier,
                                                                               redirectURI: body.redirectUri, texts: req.texts)
+        guard try await User.find(userID, on: req.db) != nil else {
+            throw APIError(status: .badRequest, code: "invalid_grant", message: req.texts.apiInvalidGrant)
+        }
         let (token, record) = try await APITokenService(db: req.db, texts: req.texts).issue(userID: userID, name: deviceName)
         req.logger.info("Device connected: \(deviceName.logSafe)")
         return .ok(.init(body: .json(.init(token: token, device: try device(record, currentID: record.id)))))

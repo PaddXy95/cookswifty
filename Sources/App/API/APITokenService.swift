@@ -34,8 +34,9 @@ struct APITokenService {
               now.timeIntervalSince(record.lastUsedAt) <= Self.lifetime,
               let user = try await User.find(record.$user.id, on: db) else { throw APIError.unauthorized(texts) }
         if now.timeIntervalSince(record.lastUsedAt) >= 3_600 {
+            // Bookkeeping only: a failed write (busy database) must not reject a valid token.
             record.lastUsedAt = now
-            try await record.save(on: db)
+            try? await record.save(on: db)
         }
         return (user, record)
     }

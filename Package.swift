@@ -82,6 +82,9 @@ let package = Package(
                 .product(name: "Fluent", package: "fluent"),
                 .product(name: "Elementary", package: "elementary"),
                 .product(name: "ZIPFoundation", package: "ZIPFoundation"),
+                .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime"),
+                .product(name: "HTTPTypes", package: "swift-http-types"),
+                .product(name: "FluentSQLiteDriver", package: "fluent-sqlite-driver"),
             ],
             resources: [.copy("Fixtures")],
             swiftSettings: swiftSettings

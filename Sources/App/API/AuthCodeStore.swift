@@ -25,6 +25,11 @@ actor AuthCodeStore {
         return code
     }
 
+    /// Voids all pending codes of a person (signed out by an admin or deleted).
+    func revokeAll(userID: UUID) {
+        pending = pending.filter { $0.value.userID != userID }
+    }
+
     /// Redeems a code (it is gone afterwards, also when the check fails).
     /// - Throws: `invalid_grant` for an unknown, expired or foreign code, a wrong verifier or redirect address.
     func redeem(code: String, verifier: String, redirectURI: String, now: Date = .now, texts: Texts) throws -> (userID: UUID, deviceName: String) {
