@@ -4,6 +4,18 @@ All notable changes to CookSwifty are documented here. Versions follow [Semantic
 
 ## [Unreleased]
 
+### Fixed
+- Tapping a star on a phone sets that star (a tap near the fifth star used to give one star).
+
+### Security
+- Web-address imports run one at a time per person and four at a time in all, and pending images have a quota, so
+  nobody can fill the disk or memory with imports.
+- The App API refuses requests without a valid token before reading their body; the token exchange accepts at most
+  16 KB; API answers are never cached.
+- The device consent page allows the app's address scheme as form target, strips invisible text-direction characters
+  from device names and keeps at most five pending sign-in codes per person.
+- Shared recipe images are no longer cached by shared proxies; sharing the same recipe twice at once gives one link.
+
 ## [0.1.1] – 2026-12-20
 
 ### Added

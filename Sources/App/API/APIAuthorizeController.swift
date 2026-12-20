@@ -7,6 +7,8 @@ import Vapor
 struct APIAuthorizeController {
     /// The only accepted redirect address (the iOS app's custom scheme).
     static let redirectURI = "dev.patmei.cookswifty:/auth"
+    /// The scheme of `redirectURI`, for the consent page's Content-Security-Policy.
+    static let redirectScheme = "dev.patmei.cookswifty:"
 
     /// Query (GET) or form (POST) parameters, named as in OAuth/PKCE.
     struct Params: Content {
@@ -55,14 +57,14 @@ struct APIAuthorizeController {
     private func validated(_ input: Params, texts: Texts) throws -> Params {
         var params = input
         params.device_name = String(String.UnicodeScalarView(input.device_name.unicodeScalars.filter {
-            $0.properties.generalCategory != .control
+            $0.properties.generalCategory != .control && $0.properties.generalCategory != .format
         })).trimmingCharacters(in: .whitespacesAndNewlines)
         guard params.redirect_uri == Self.redirectURI else { throw Abort(.badRequest, reason: texts.apiRedirectUnknown) }
         let allowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_")
         guard params.code_challenge_method == "S256", (43...128).contains(params.code_challenge.count),
               params.code_challenge.unicodeScalars.allSatisfy(allowed.contains),
               !params.state.isEmpty, params.state.count <= 200 else { throw Abort(.badRequest, reason: texts.apiInvalidRequest) }
-        guard (1...60).contains(params.device_name.count) else { throw Abort(.badRequest, reason: texts.apiDeviceNameInvalid) }
+        guard (1...60).contains(params.device_name.count), params.device_name.unicodeScalars.count <= 120 else { throw Abort(.badRequest, reason: texts.apiDeviceNameInvalid) }
         return params
     }
 }

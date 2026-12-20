@@ -6,3 +6,5 @@
 *.sqlite-*
 .env
 DerivedData/
+.dev/
+.claude/

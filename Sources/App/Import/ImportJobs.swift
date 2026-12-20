@@ -47,7 +47,7 @@ actor ImportJobs {
     func start(userID: UUID, filename: String, now: Date) -> UUID? {
         prune(now: now)
         guard !jobs.values.contains(where: { $0.userID == userID && $0.isActive }) else { return nil }
-        let job = ImportJob(id: UUID(), userID: userID, filename: filename, state: .reading, startedAt: now)
+        let job = ImportJob(id: UUID(), userID: userID, filename: ImportSummary.short(filename), state: .reading, startedAt: now)
         jobs[job.id] = job
         return job.id
     }
@@ -147,6 +147,16 @@ struct ImportUploadLimit: AsyncMiddleware {
 }
 
 extension Application {
+    private struct ProposalGateKey: StorageKey { typealias Value = ImportUploadGate }
+
+    /// The slots of the web-address import (one per person, four in all).
+    var proposalGate: ImportUploadGate {
+        if let gate = storage[ProposalGateKey.self] { return gate }
+        let gate = ImportUploadGate(limit: 4)
+        storage[ProposalGateKey.self] = gate
+        return gate
+    }
+
     private struct ImportUploadGateKey: StorageKey { typealias Value = ImportUploadGate }
 
     /// The upload slots of the file import.
