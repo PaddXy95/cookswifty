@@ -15,6 +15,7 @@ servers:
 tags:
   - name: Meta
   - name: Account
+  - name: Recipes
 paths:
   /v1/version:
     get:
@@ -111,7 +112,101 @@ paths:
           description: Signed out
         default:
           $ref: "#/components/responses/Error"
+  /v1/recipes:
+    get:
+      operationId: listRecipes
+      tags: [Recipes]
+      summary: Recipes, searched in titles and ingredients, page by page
+      security: [{ bearer: [] }]
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: sort
+          in: query
+          schema: { $ref: "#/components/schemas/RecipeSort" }
+        - name: cursor
+          in: query
+          description: "`nextCursor` of the previous page."
+          schema: { type: string }
+        - name: limit
+          in: query
+          description: 1 to 100, default 50.
+          schema: { type: integer }
+      responses:
+        "200":
+          description: One page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecipePage" }
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/recipes/random:
+    get:
+      operationId: getRandomRecipe
+      tags: [Recipes]
+      summary: A random recipe among the search results (404 without matches)
+      security: [{ bearer: [] }]
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: The pick
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecipeRef" }
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/recipes/{id}:
+    get:
+      operationId: getRecipe
+      tags: [Recipes]
+      summary: A recipe with the own stars and everyone's comments
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/RecipeID"
+      responses:
+        "200":
+          description: The recipe
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Recipe" }
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/recipes/{id}/image:
+    get:
+      operationId: getRecipeImage
+      tags: [Recipes]
+      summary: The recipe's image (404 without one); its address in `imagePath` changes when it is replaced
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/RecipeID"
+      responses:
+        "200":
+          description: The image
+          headers:
+            Cache-Control:
+              schema: { type: string }
+          content:
+            image/jpeg:
+              schema: { type: string, contentEncoding: binary }
+            image/png:
+              schema: { type: string, contentEncoding: binary }
+            image/webp:
+              schema: { type: string, contentEncoding: binary }
+        default:
+          $ref: "#/components/responses/Error"
 components:
+  parameters:
+    RecipeID:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
   securitySchemes:
     bearer:
       type: http
@@ -200,3 +295,95 @@ components:
           description: The account's ID at the sign-in provider (`sub`).
         isAdmin:
           type: boolean
+    RecipeSort:
+      type: string
+      enum: [newest, title, rating]
+      description: "`rating` sorts by the own stars."
+    RecipeRef:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string, format: uuid }
+    RecipeSummary:
+      type: object
+      required: [id, title, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        imagePath:
+          type: string
+          description: Path of the image on this server (send the token along), e.g. `/api/v1/recipes/{id}/image?v=…`.
+        myStars: { type: integer, minimum: 1, maximum: 5 }
+        minutes:
+          type: integer
+          description: Total time, or preparation plus cooking.
+        servings: { type: string }
+        createdAt: { type: string, format: date-time }
+    RecipePage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/RecipeSummary" }
+        nextCursor:
+          type: string
+          description: Missing on the last page.
+    Item:
+      type: object
+      required: [text, isHeading]
+      properties:
+        text: { type: string }
+        isHeading:
+          type: boolean
+          description: A section heading instead of an ingredient or step.
+    Person:
+      type: object
+      required: [id, displayName]
+      properties:
+        id: { type: string, format: uuid }
+        displayName: { type: string }
+    Comment:
+      type: object
+      required: [id, author, text, createdAt, canDelete]
+      properties:
+        id: { type: string, format: uuid }
+        author: { $ref: "#/components/schemas/Person" }
+        text: { type: string }
+        createdAt: { type: string, format: date-time }
+        canDelete: { type: boolean }
+    Recipe:
+      type: object
+      required: [id, title, ingredients, instructions, createdAt, updatedAt, comments, canDelete]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        servings: { type: string }
+        prepMinutes: { type: integer }
+        cookMinutes: { type: integer }
+        totalMinutes: { type: integer }
+        source:
+          type: string
+          description: A web address or plain text such as a cookbook.
+        sourceLink:
+          type: string
+          description: Set only when `source` is a web address.
+        ingredients:
+          type: array
+          items: { $ref: "#/components/schemas/Item" }
+        instructions:
+          type: array
+          items: { $ref: "#/components/schemas/Item" }
+        imagePath: { type: string }
+        createdBy: { $ref: "#/components/schemas/Person" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        myStars: { type: integer, minimum: 1, maximum: 5 }
+        comments:
+          type: array
+          description: Newest first.
+          items: { $ref: "#/components/schemas/Comment" }
+        canDelete:
+          type: boolean
+          description: Whether the caller may delete the recipe (creator or admin).

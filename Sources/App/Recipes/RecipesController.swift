@@ -47,7 +47,7 @@ struct RecipesController {
         let page = RecipePage(nav: try await req.nav(.recipes), recipe: recipe, myRating: rating,
                               comments: try await commentsBlock(req, recipeID: id, saved: false),
                               justSaved: req.query[String.self, at: "saved"] == "1",
-                              canDelete: user.isAdmin || recipe.$createdBy.id == user.id, texts: req.texts)
+                              canDelete: RecipeService.canDelete(recipe, by: user), texts: req.texts)
         return try await HTMLResponse(page).encodeResponse(for: req)
     }
 
