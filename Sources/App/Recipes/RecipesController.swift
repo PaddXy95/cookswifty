@@ -10,6 +10,7 @@ struct RecipesController {
         routes.get("recipes", "new", use: newForm)
         routes.on(.POST, "recipes", body: .collect(maxSize: "12mb"), use: create)
         routes.post("recipes", "import-url", use: importURL)
+        routes.on(.POST, "recipes", "import-file", body: .collect(maxSize: "200mb"), use: importFile)
         routes.get("recipes", ":id", "edit", use: editForm)
         routes.on(.POST, "recipes", ":id", body: .collect(maxSize: "12mb"), use: update)
         routes.get("recipes", ":id", use: show)
@@ -134,7 +135,9 @@ struct RecipesController {
     }
 
     func newForm(req: Request) async throws -> Response {
-        if (try? req.query.get(String.self, at: "from")) == "url" {
+        let from = try? req.query.get(String.self, at: "from")
+        if from == "file" { return try await importFilePage(req: req) }
+        if from == "url" {
             return try await HTMLResponse(ImportURLPage(nav: try await req.nav(.newRecipe), url: "", error: nil, texts: req.texts))
                 .encodeResponse(for: req)
         }

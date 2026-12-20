@@ -179,6 +179,24 @@ struct Texts: Sendable {
     let noteTimeUnreadable: String
     let noteImageMissing: String
 
+    /// File import.
+    let fileLabel: String
+    let fileHint: String
+    let importButton: String
+    let importDocs: String
+    let importAnother: String
+    let summaryTitle: String
+    let summaryCreated: String
+    let summarySkipped: String
+    let summaryFailed: String
+    let summaryNotes: String
+    let summaryNothing: String
+    let noteCommentWithoutAccount: String
+    let fileMissing: String
+    let fileUnknownFormat: String
+    let fileTooLarge: String
+    let fileUnreadable: String
+
     /// The texts of a language.
     /// - Parameter language: The language.
     /// - Returns: `de` or `en`.

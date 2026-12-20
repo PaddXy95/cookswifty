@@ -145,6 +145,22 @@ extension Texts {
         pageUnreachable: "The page could not be reached or returned an error.",
         pageTooLarge: "The page is too large.",
         noteTimeUnreadable: "A time could not be read.",
-        noteImageMissing: "The image could not be taken over."
+        noteImageMissing: "The image could not be taken over.",
+        fileLabel: "File (JSON or ZIP)",
+        fileHint: "Mealie: one recipe as ZIP or JSON, or „Export all“ as ZIP. Also JSON with schema.org recipes. Up to 200 MB.",
+        importButton: "Import",
+        importDocs: "More about importing",
+        importAnother: "Import another file",
+        summaryTitle: "Import finished",
+        summaryCreated: "Created",
+        summarySkipped: "Skipped, already there",
+        summaryFailed: "Failed",
+        summaryNotes: "Not taken over",
+        summaryNothing: "No recipes created.",
+        noteCommentWithoutAccount: "Comment without a matching account:",
+        fileMissing: "Please choose a file.",
+        fileUnknownFormat: "No recipes were found in this file.",
+        fileTooLarge: "The file is too large.",
+        fileUnreadable: "The file could not be read."
     )
 }

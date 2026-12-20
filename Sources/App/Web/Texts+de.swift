@@ -145,6 +145,22 @@ extension Texts {
         pageUnreachable: "Die Seite war nicht erreichbar oder hat einen Fehler gemeldet.",
         pageTooLarge: "Die Seite ist zu groß.",
         noteTimeUnreadable: "Eine Zeitangabe konnte nicht gelesen werden.",
-        noteImageMissing: "Das Bild konnte nicht übernommen werden."
+        noteImageMissing: "Das Bild konnte nicht übernommen werden.",
+        fileLabel: "Datei (JSON oder ZIP)",
+        fileHint: "Mealie: ein Rezept als ZIP oder JSON oder „Alle exportieren“ als ZIP. Außerdem JSON mit schema.org-Rezepten. Bis 200 MB.",
+        importButton: "Importieren",
+        importDocs: "Mehr zum Import",
+        importAnother: "Weitere Datei importieren",
+        summaryTitle: "Import abgeschlossen",
+        summaryCreated: "Angelegt",
+        summarySkipped: "Übersprungen, gibt es schon",
+        summaryFailed: "Fehlerhaft",
+        summaryNotes: "Nicht übernommen",
+        summaryNothing: "Keine Rezepte angelegt.",
+        noteCommentWithoutAccount: "Kommentar ohne passenden Account:",
+        fileMissing: "Bitte eine Datei wählen.",
+        fileUnknownFormat: "In dieser Datei wurden keine Rezepte erkannt.",
+        fileTooLarge: "Die Datei ist zu groß.",
+        fileUnreadable: "Die Datei konnte nicht gelesen werden."
     )
 }
