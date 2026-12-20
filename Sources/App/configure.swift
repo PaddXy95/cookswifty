@@ -52,6 +52,7 @@ func configure(_ app: Application, config: AppConfig, oidcProvider: (any OIDCPro
     app.migrations.add(CreateWebSession())
     app.migrations.add(CreateRecipes())
     app.migrations.add(CreateRecipeComments())
+    app.migrations.add(CreateAPITokens())
 
     app.asyncCommands.use(CheckConfigCommand(), as: "check-config")
     _ = app.oidcUsedStates
@@ -91,6 +92,8 @@ func startSessionCleanup(_ app: Application) {
             do {
                 let removed = try await WebSession.deleteIdle(on: db)
                 if removed > 0 { logger.info("Removed \(removed) idle sessions") }
+                let tokens = try await APITokenService(db: db, texts: .en).deleteExpired()
+                if tokens > 0 { logger.info("Removed \(tokens) expired device tokens") }
             } catch {
                 logger.warning("Session cleanup failed: \(error)")
             }

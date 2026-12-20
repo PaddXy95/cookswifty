@@ -1,3 +1,4 @@
+import Fluent
 import Foundation
 import HTTPTypes
 import OpenAPIRuntime

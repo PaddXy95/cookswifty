@@ -1,9 +1,13 @@
+import Fluent
+import Foundation
 import Vapor
 
 /// Per-request state of an App API call (set by `APIContextMiddleware`, read by the handlers).
 struct APIRequestState: Sendable {
     let request: Request
     let user: User?
+    /// The device token of the request, if valid.
+    let tokenID: UUID?
 }
 
 /// Task-local access to the current App API request and its user, for the generated handlers that only receive their

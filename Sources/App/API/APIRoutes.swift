@@ -1,3 +1,4 @@
+import Fluent
 import CookSwiftyAPI
 import Foundation
 import OpenAPIVapor

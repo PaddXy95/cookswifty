@@ -38,6 +38,7 @@ struct AdminUsersService {
     func forceLogout(_ id: UUID) async throws {
         _ = try await find(id)
         try await WebSession.deleteAll(for: id, on: db)
+        try await APIToken.query(on: db).filter(\.$user.$id == id).delete()
     }
 
     /// Deletes an account with its sessions and ratings; its recipes stay without creator.

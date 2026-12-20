@@ -188,6 +188,18 @@ extension Texts {
         apiDocsTitle: "CookSwifty App-API",
         apiDocsIntro: "Über diese Schnittstelle greift eine App auf CookSwifty zu. Sie meldet sich im Browser an und nutzt danach ein Geräte-Token.",
         apiDocsSpec: "OpenAPI-Beschreibung (openapi.yaml)",
-        apiDocsGuide: "Anleitung für App-Entwickler"
+        apiDocsGuide: "Anleitung für App-Entwickler",
+        apiInvalidGrant: "Der Anmeldecode ist ungültig oder abgelaufen – bitte erneut verbinden.",
+        apiRedirectUnknown: "Unbekannte Rücksprung-Adresse – nur die CookSwifty-App kann sich so anmelden.",
+        apiInvalidRequest: "Ungültige Anmeldeanfrage der App.",
+        apiDeviceNameInvalid: "Der Gerätename muss 1 bis 60 Zeichen haben.",
+        authorizeTitle: "Gerät verbinden",
+        authorizeText: { "„\($0)“ möchte sich mit deinem Konto (\($1)) verbinden." },
+        authorizeHint: "Die App kann dann alles, was du im Web kannst. Unter Konto kannst du das Gerät jederzeit wieder abmelden.",
+        authorizeConnect: "Verbinden",
+        devicesTitle: "Verbundene Geräte",
+        devicesEmpty: "Keine Geräte verbunden.",
+        deviceSince: { "verbunden am \($0)" },
+        deviceRevoke: "Abmelden"
     )
 }

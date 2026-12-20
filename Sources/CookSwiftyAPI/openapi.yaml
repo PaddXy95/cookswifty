@@ -14,6 +14,7 @@ servers:
   - url: /api
 tags:
   - name: Meta
+  - name: Account
 paths:
   /v1/version:
     get:
@@ -27,6 +28,87 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Version"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/token:
+    post:
+      operationId: createToken
+      tags: [Account]
+      summary: Exchange the one-time code from `/api/authorize` for a device token (PKCE S256)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TokenRequest"
+      responses:
+        "200":
+          description: The device token (shown only now) and the device
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/logout:
+    post:
+      operationId: logout
+      tags: [Account]
+      summary: Sign this device out (its token stops working)
+      security: [{ bearer: [] }]
+      responses:
+        "204":
+          description: Signed out
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/me:
+    get:
+      operationId: getMe
+      tags: [Account]
+      summary: The signed-in account
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: The account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/me/devices:
+    get:
+      operationId: listDevices
+      tags: [Account]
+      summary: Connected devices of the account, newest first
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: The devices
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Device"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/me/devices/{id}:
+    delete:
+      operationId: revokeDevice
+      tags: [Account]
+      summary: Sign one of the own devices out
+      security: [{ bearer: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Signed out
         default:
           $ref: "#/components/responses/Error"
 components:
@@ -62,3 +144,59 @@ components:
         api:
           type: string
           description: The API version (`1`).
+    TokenRequest:
+      type: object
+      required: [code, codeVerifier, redirectUri]
+      properties:
+        code:
+          type: string
+        codeVerifier:
+          type: string
+          description: The PKCE verifier whose S256 challenge was sent to `/api/authorize`.
+        redirectUri:
+          type: string
+          description: Must be `dev.patmei.cookswifty:/auth`.
+    TokenResponse:
+      type: object
+      required: [token, device]
+      properties:
+        token:
+          type: string
+          description: "`cs_…`; send as `Authorization: Bearer`. Valid 90 days after its last use."
+        device:
+          $ref: "#/components/schemas/Device"
+    Device:
+      type: object
+      required: [id, name, createdAt, lastUsedAt, current]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: string
+          format: date-time
+          description: Updated at most once an hour.
+        current:
+          type: boolean
+          description: Whether this is the device making the request.
+    Me:
+      type: object
+      required: [id, displayName, subject, isAdmin]
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        username:
+          type: string
+        subject:
+          type: string
+          description: The account's ID at the sign-in provider (`sub`).
+        isAdmin:
+          type: boolean

@@ -234,6 +234,19 @@ struct Texts: Sendable {
     let apiDocsSpec: String
     let apiDocsGuide: String
 
+    let apiInvalidGrant: String
+    let apiRedirectUnknown: String
+    let apiInvalidRequest: String
+    let apiDeviceNameInvalid: String
+    let authorizeTitle: String
+    let authorizeText: @Sendable (String, String) -> String
+    let authorizeHint: String
+    let authorizeConnect: String
+    let devicesTitle: String
+    let devicesEmpty: String
+    let deviceSince: @Sendable (String) -> String
+    let deviceRevoke: String
+
     /// The texts of a language.
     /// - Parameter language: The language.
     /// - Returns: `de` or `en`.
