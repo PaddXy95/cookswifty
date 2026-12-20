@@ -24,6 +24,12 @@ final class FakeGetter: HTTPGetter, @unchecked Sendable {
     private let state = NIOLockedValueBox(State())
 
     var requests: [String] { state.withLockedValue { $0.requests } }
+    private let wait = NIOLockedValueBox<Duration>(.zero)
+    /// How long each answer takes.
+    var delay: Duration {
+        get { wait.withLockedValue { $0 } }
+        set { wait.withLockedValue { $0 = newValue } }
+    }
 
     func set(_ url: String, status: UInt = 200, headers: [String: String] = [:], body: Data = Data()) {
         state.withLockedValue { $0.answers[url] = FetchResponse(status: status, headers: headers, body: body) }
@@ -38,6 +44,7 @@ final class FakeGetter: HTTPGetter, @unchecked Sendable {
             state.requests.append(url.absoluteString)
             return state.answers[url.absoluteString]
         }
+        if delay > .zero { try await Task.sleep(for: delay) }
         guard let answer else { return FetchResponse(status: 404, headers: [:], body: Data()) }
         guard answer.body.count <= maxBytes else { throw FetchError.tooLarge }
         return answer

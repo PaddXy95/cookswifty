@@ -49,6 +49,8 @@ struct SafeFetcher: Sendable {
     static let maxRedirects = 5
     let resolver: any HostResolver
     let getter: any HTTPGetter
+    /// Longest time one request may take in all, also for an answer that trickles in.
+    var totalTimeout: Duration = .seconds(20)
 
     /// Loads a URL, following redirects itself.
     /// - Parameters:
@@ -60,7 +62,7 @@ struct SafeFetcher: Sendable {
         var current = url
         for _ in 0...Self.maxRedirects {
             try await check(current)
-            let response = try await getter.get(current, maxBytes: maxBytes)
+            let response = try await getWithTimeout(current, maxBytes: maxBytes)
             if [301, 302, 303, 307, 308].contains(response.status) {
                 guard let location = response.headers["location"], let next = URL(string: location, relativeTo: current)?.absoluteURL else {
                     throw FetchError.httpStatus(response.status)
@@ -72,6 +74,22 @@ struct SafeFetcher: Sendable {
             return (current, response)
         }
         throw FetchError.tooManyRedirects
+    }
+
+    /// One GET that gives up after `totalTimeout`.
+    private func getWithTimeout(_ url: URL, maxBytes: Int) async throws -> FetchResponse {
+        let getter = self.getter
+        let timeout = totalTimeout
+        return try await withThrowingTaskGroup(of: FetchResponse.self) { group in
+            group.addTask { try await getter.get(url, maxBytes: maxBytes) }
+            group.addTask {
+                try await Task.sleep(for: timeout)
+                throw FetchError.unreachable
+            }
+            defer { group.cancelAll() }
+            guard let first = try await group.next() else { throw FetchError.unreachable }
+            return first
+        }
     }
 
     /// Scheme and every resolved address must be allowed.
@@ -102,9 +120,17 @@ struct SafeFetcher: Sendable {
         var v6 = in6_addr()
         guard inet_pton(AF_INET6, ip, &v6) == 1 else { return true }
         let b = withUnsafeBytes(of: &v6) { Array($0) }
-        if b[0..<10].allSatisfy({ $0 == 0 }) && b[10] == 0xff && b[11] == 0xff { return isBlockedV4(Array(b[12..<16])) }
-        if b.allSatisfy({ $0 == 0 }) { return true }                                  // ::
-        if b[0..<15].allSatisfy({ $0 == 0 }) && b[15] == 1 { return true }            // ::1
+        // Forms that carry an IPv4 address count as that address.
+        if b[0..<10].allSatisfy({ $0 == 0 }) && b[10] == 0xff && b[11] == 0xff { return isBlockedV4(Array(b[12..<16])) } // ::ffff:0:0/96
+        if b[0..<12].allSatisfy({ $0 == 0 }) { return isBlockedV4(Array(b[12..<16])) }  // ::/96 (also :: and ::1)
+        if b[0..<4] == [0x00, 0x64, 0xff, 0x9b], b[4..<12].allSatisfy({ $0 == 0 }) {    // 64:ff9b::/96 (NAT64)
+            return isBlockedV4(Array(b[12..<16]))
+        }
+        if b[0] == 0x20 && b[1] == 0x02 { return isBlockedV4(Array(b[2..<6])) }       // 2002::/16 (6to4)
+        if b[0..<6] == [0x00, 0x64, 0xff, 0x9b, 0x00, 0x01] { return true }             // 64:ff9b:1::/48 (local NAT64)
+        if b[0..<4] == [0x20, 0x01, 0x00, 0x00] { return true }                         // 2001::/32 (Teredo)
+        if b[0] == 0x01 && b[1..<8].allSatisfy({ $0 == 0 }) { return true }            // 100::/64 (discard)
+        if b[0] == 0xfe && b[1] & 0xc0 == 0xc0 { return true }                         // fec0::/10 (site-local)
         if b[0] & 0xfe == 0xfc { return true }                                         // fc00::/7
         if b[0] == 0xfe && b[1] & 0xc0 == 0x80 { return true }                         // fe80::/10
         if b[0] == 0xff { return true }                                                // ff00::/8
@@ -115,6 +141,10 @@ struct SafeFetcher: Sendable {
         switch (b[0], b[1]) {
         case (0, _), (10, _), (127, _): return true
         case (100, 64...127): return true
+        case (192, 0) where b[2] == 0 || b[2] == 2: return true                      // 192.0.0.0/24, 192.0.2.0/24
+        case (198, 18...19): return true                                             // 198.18.0.0/15 (benchmark, fake-IP DNS)
+        case (198, 51) where b[2] == 100: return true                                // 198.51.100.0/24
+        case (203, 0) where b[2] == 113: return true                                 // 203.0.113.0/24
         case (169, 254): return true
         case (172, 16...31): return true
         case (192, 168): return true

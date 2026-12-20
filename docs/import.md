@@ -16,8 +16,8 @@ and the image. **Nothing is saved until you press Speichern** (save), so check a
 - The image is kept for an hour while you edit the form. If it cannot be loaded, the form says so.
 - Pages without recipe data are rejected with a message; there is no guessing from the page text.
 
-For safety CookSwifty only loads `http`/`https` addresses, never addresses in your local network (also not after a
-redirect), follows at most 5 redirects, gives up when a page does not answer for 10 seconds and loads at most 5 MB of
+For safety CookSwifty only loads `http`/`https` addresses, never addresses in your local network or other reserved ranges, also not in IPv6 forms that carry such an
+address (NAT64, 6to4) and not after a redirect, follows at most 5 redirects, gives up when a page does not answer for 10 seconds or takes more than 20 seconds in all and loads at most 5 MB of
 HTML and 10 MB per image.
 
 ## From a file
