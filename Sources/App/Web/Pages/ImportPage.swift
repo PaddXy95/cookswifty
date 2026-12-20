@@ -76,6 +76,7 @@ struct SummaryView: HTML {
         case .timeUnreadable: texts.noteTimeUnreadable
         case .imageMissing: texts.noteImageMissing
         case .commentWithoutAccount(let name): "\(texts.noteCommentWithoutAccount) \(name)"
+        case .sourceDropped(let source): "\(texts.noteSourceDropped) \(source)"
         }
     }
 }

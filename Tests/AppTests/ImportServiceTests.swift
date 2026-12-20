@@ -99,6 +99,37 @@ struct ImportServiceTests {
         }
     }
 
+    @Test func unusableSourceIsDroppedWithNote() async throws {
+        try await withTestApp { app in
+            let importer = try await createUser(app)
+            let data = try mealie("Alpha", slug: "a") { $0["orgURL"] = "Omas Kochbuch S. 42" }
+            let summary = try await service(app).importFile(data, filename: "a.json", by: importer)
+            #expect(summary.created.map(\.title) == ["Alpha"])
+            #expect(summary.notes.contains(ImportSummary.Note(title: "Alpha", note: .sourceDropped("Omas Kochbuch S. 42"))))
+            #expect(try await Recipe.query(on: app.db).first()?.sourceURL == nil)
+        }
+    }
+
+    @Test func sourceWithSpacesFindsDuplicate() async throws {
+        try await withTestApp { app in
+            let importer = try await createUser(app)
+            let data = try mealie("Alpha", slug: "a") { $0["orgURL"] = "  https://test.example/a  " }
+            _ = try await service(app).importFile(data, filename: "a.json", by: importer)
+            let again = try await service(app).importFile(data, filename: "a.json", by: importer)
+            #expect(again.skipped == ["Alpha"])
+        }
+    }
+
+    @Test func entryFailuresAppearInSummary() async throws {
+        try await withTestApp { app in
+            let importer = try await createUser(app)
+            let zip = try makeZip([("recipes/x/x.json", try mealie("", slug: "x")), ("recipes/b/b.json", try mealie("Beta", slug: "b"))])
+            let summary = try await service(app).importFile(zip, filename: "x.zip", by: importer)
+            #expect(summary.created.map(\.title) == ["Beta"])
+            #expect(summary.failed == [ImportSummary.Failed(title: "x", reason: Texts.de.importNoTitle)])
+        }
+    }
+
     @Test func singleSchemaJSONDownloadsImage() async throws {
         try await withTestApp { app in
             let importer = try await createUser(app)

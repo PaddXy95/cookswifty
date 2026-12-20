@@ -197,6 +197,9 @@ struct Texts: Sendable {
     let fileTooLarge: String
     let fileUnreadable: String
 
+    let importNoTitle: String
+    let noteSourceDropped: String
+
     /// The texts of a language.
     /// - Parameter language: The language.
     /// - Returns: `de` or `en`.

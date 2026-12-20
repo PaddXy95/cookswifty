@@ -161,6 +161,8 @@ extension Texts {
         fileMissing: "Bitte eine Datei wählen.",
         fileUnknownFormat: "In dieser Datei wurden keine Rezepte erkannt.",
         fileTooLarge: "Die Datei ist zu groß.",
-        fileUnreadable: "Die Datei konnte nicht gelesen werden."
+        fileUnreadable: "Die Datei konnte nicht gelesen werden.",
+        importNoTitle: "Rezept ohne Titel.",
+        noteSourceDropped: "Quelle ist keine Web-Adresse und wurde weggelassen:"
     )
 }

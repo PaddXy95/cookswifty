@@ -161,6 +161,8 @@ extension Texts {
         fileMissing: "Please choose a file.",
         fileUnknownFormat: "No recipes were found in this file.",
         fileTooLarge: "The file is too large.",
-        fileUnreadable: "The file could not be read."
+        fileUnreadable: "The file could not be read.",
+        importNoTitle: "Recipe without a title.",
+        noteSourceDropped: "Source is not a web address and was left out:"
     )
 }

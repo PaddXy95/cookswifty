@@ -17,7 +17,8 @@ and the image. **Nothing is saved until you press Speichern** (save), so check a
 - Pages without recipe data are rejected with a message; there is no guessing from the page text.
 
 For safety CookSwifty only loads `http`/`https` addresses, never addresses in your local network (also not after a
-redirect), follows at most 5 redirects, waits at most 10 seconds and loads at most 5 MB of HTML and 10 MB per image.
+redirect), follows at most 5 redirects, gives up when a page does not answer for 10 seconds and loads at most 5 MB of
+HTML and 10 MB per image.
 
 ## From a file
 
@@ -30,8 +31,10 @@ Upload one file of up to 200 MB:
 | Mealie JSON | the JSON inside those ZIPs, or Mealie's JSON editor |
 | schema.org JSON | a `Recipe` object, a list of them or a `@graph` |
 
-ZIP files are read in memory; only the recipe JSON files and their `images/original.webp` are used. Paths that point
-outside the archive are ignored, and an archive that unpacks to more than 1 GB is rejected.
+ZIP files are read in memory; only the recipe JSON files and their `images/original.webp` are used, one recipe's image
+at a time. Paths that point outside the archive are ignored. The limits count the bytes actually unpacked (not the sizes
+the archive claims): at most 5 MB per recipe JSON, 10 MB per image and 1 GB in all; an archive over 1 GB is rejected.
+A damaged or oversized entry only fails its own recipe (or image); the rest is imported.
 
 After the import a summary lists what was **angelegt** (created, with links), **übersprungen** (skipped because it
 already exists), **fehlerhaft** (failed, with the reason) and **nicht übernommen** (parts that could not be taken over).
@@ -45,7 +48,7 @@ Importing the same file again creates nothing twice.
 | ingredients | one line each (`display`, else the original text, else quantity, unit, food and note); ingredient titles become headings |
 | instructions | one step each; step titles become headings |
 | servings / yield, times | servings and prepare, cook and total minutes |
-| original URL | source address (used to find duplicates) |
+| original URL | source address (used to find duplicates); free text that is not a web address is left out and listed |
 | image | the recipe image |
 | rating (average) | **your own** stars, rounded to whole stars |
 | comments | comments of the account with the same user name (case-insensitive), with Mealie's date |

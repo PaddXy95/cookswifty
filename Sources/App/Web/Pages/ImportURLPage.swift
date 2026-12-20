@@ -17,7 +17,7 @@ struct ImportURLPage: HTML {
                 }
                 label(.class("field")) {
                     span(.class("field-label")) { texts.urlLabel }
-                    input(.type(.url), .name("url"), .value(url), .required, .placeholder("https://"),
+                    input(.type(.text), .name("url"), .value(url), .required, .placeholder("https://"),
                           .custom(name: "autocomplete", value: "off"), .custom(name: "inputmode", value: "url"))
                     span(.class("hint")) { texts.urlHint }
                 }

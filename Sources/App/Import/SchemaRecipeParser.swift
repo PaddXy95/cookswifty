@@ -42,6 +42,11 @@ enum SchemaRecipeParser {
     }
 
     static func recipes(in roots: [Any], pageURL: URL?) -> [ImportedRecipe] {
+        parse(roots, pageURL: pageURL).recipes
+    }
+
+    /// The recipes, and how many recipe objects had no title.
+    static func parse(_ roots: [Any], pageURL: URL?) -> (recipes: [ImportedRecipe], untitled: Int) {
         var nodes: [[String: Any]] = []
         func collect(_ value: Any) {
             if let array = value as? [Any] {
@@ -54,7 +59,9 @@ enum SchemaRecipeParser {
         roots.forEach(collect)
         var byID: [String: [String: Any]] = [:]
         for node in nodes { if let id = node["@id"] as? String { byID[id] = node } }
-        return nodes.filter(isRecipe).compactMap { recipe(from: $0, byID: byID, pageURL: pageURL) }
+        let recipeNodes = nodes.filter(isRecipe)
+        let recipes = recipeNodes.compactMap { recipe(from: $0, byID: byID, pageURL: pageURL) }
+        return (recipes, recipeNodes.count - recipes.count)
     }
 
     /// One recipe; nil without a title.
@@ -69,7 +76,8 @@ enum SchemaRecipeParser {
             return value
         }
         let description = (node["description"] as? String).map(ImportText.plain).flatMap { $0.isEmpty ? nil : $0 }
-        let source = (node["url"] as? String).flatMap { URL(string: $0, relativeTo: pageURL)?.absoluteString } ?? pageURL?.absoluteString
+        let source = (node["url"] as? String).flatMap { URL(string: $0, relativeTo: pageURL)?.absoluteURL }
+            .flatMap { ["http", "https"].contains($0.scheme?.lowercased() ?? "") ? $0.absoluteString : nil } ?? pageURL?.absoluteString
         var input = RecipeInput(title: title, description: description, servings: servings(node["recipeYield"] ?? node["yield"]),
                                 sourceURL: source,
                                 ingredients: ImportText.strings(node["recipeIngredient"] ?? node["ingredients"]).map { RecipeItem(text: $0, isHeading: false) },

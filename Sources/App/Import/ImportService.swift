@@ -45,15 +45,23 @@ struct ImportService {
     /// - Returns: What was created, skipped, failed and not taken over.
     /// - Throws: `ImportError` when the file cannot be read; database errors.
     func importFile(_ data: Data, filename: String, by user: User) async throws -> ImportSummary {
-        let recipes = try ImportFile.read(data, filename: filename)
+        let batch = try ImportFile.read(data, filename: filename)
         let users = try await User.query(on: db).all()
         var byUsername: [String: User] = [:]
         for candidate in users {
             if let name = candidate.username?.lowercased(), !name.isEmpty, byUsername[name] == nil { byUsername[name] = candidate }
         }
         var summary = ImportSummary()
-        for recipe in recipes {
-            try await importOne(recipe, single: recipes.count == 1, by: user, users: byUsername, into: &summary)
+        for failure in batch.failures {
+            let reason = switch failure.reason {
+            case .noTitle: texts.importNoTitle
+            case .tooLarge: texts.fileTooLarge
+            case .unreadable: texts.fileUnreadable
+            }
+            summary.failed.append(.init(title: failure.name, reason: reason))
+        }
+        for recipe in batch.recipes {
+            try await importOne(recipe, single: batch.recipes.count == 1, by: user, users: byUsername, into: &summary)
         }
         logger.info("Import by \(user.displayName) from \(filename): \(summary.created.count) created, \(summary.skipped.count) skipped, \(summary.failed.count) failed")
         return summary
@@ -91,20 +99,22 @@ struct ImportService {
     private func importOne(_ imported: ImportedRecipe, single: Bool, by user: User, users: [String: User],
                            into summary: inout ImportSummary) async throws {
         let title = imported.input.title
-        if try await existing(sourceURL: imported.input.sourceURL, title: title) != nil {
-            summary.skipped.append(title)
-            return
-        }
+        var notes = imported.notes
+        var input = imported.input
+        let valid: RecipeInput
         do {
-            _ = try RecipeService.validate(imported.input, texts: texts)
+            valid = try validated(&input, notes: &notes)
         } catch let error as any AbortError {
             summary.failed.append(.init(title: title, reason: error.reason))
             return
         }
-        var notes = imported.notes
+        if try await existing(sourceURL: valid.sourceURL, title: valid.title) != nil {
+            summary.skipped.append(title)
+            return
+        }
         var imageFile: String?
-        if let data = imported.imageData {
-            imageFile = try? images.save(data, texts: texts)
+        if let source = imported.image {
+            imageFile = (try? source.load()).flatMap { try? images.save($0, texts: texts) }
             if imageFile == nil { notes.append(.imageMissing) }
         } else if !imported.imageURLs.isEmpty {
             if single, let data = await fetchImage(imported.imageURLs) { imageFile = try? images.save(data, texts: texts) }
@@ -115,7 +125,7 @@ struct ImportService {
 
         let recipe: Recipe
         do {
-            recipe = try await RecipeService(db: db, texts: texts).create(imported.input, by: user, imageFile: imageFile)
+            recipe = try await RecipeService(db: db, texts: texts).create(input, by: user, imageFile: imageFile)
         } catch {
             if let imageFile { images.delete(imageFile) }
             if let abort = error as? any AbortError {
@@ -144,6 +154,25 @@ struct ImportService {
         summary.created.append(.init(id: id, title: title))
         summary.notes += notes.map { ImportSummary.Note(title: title, note: $0) }
         logger.debug("Imported recipe \(title)")
+    }
+}
+
+extension ImportService {
+    /// Validates an imported recipe; a source that is not an http(s) address is left out with a note instead of failing
+    /// the recipe.
+    /// - Parameters:
+    ///   - input: The input; its source is cleared when dropped.
+    ///   - notes: Gets `sourceDropped` when the source is left out.
+    /// - Returns: The validated input.
+    /// - Throws: 422 for anything else that is invalid.
+    func validated(_ input: inout RecipeInput, notes: inout [ImportNote]) throws -> RecipeInput {
+        do {
+            return try RecipeService.validate(input, texts: texts)
+        } catch let error as any AbortError where error.reason == texts.sourceInvalid {
+            notes.append(.sourceDropped(input.sourceURL ?? ""))
+            input.sourceURL = nil
+            return try RecipeService.validate(input, texts: texts)
+        }
     }
 }
 

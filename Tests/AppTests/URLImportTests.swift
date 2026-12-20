@@ -39,6 +39,7 @@ struct URLImportTests {
             let byURL = try await browserGet(app, "/recipes/new?from=url", headers: headers)
             #expect(byURL.body.contains(#"action="/recipes/import-url""#))
             #expect(byURL.body.contains(#"name="url""#))
+            #expect(byURL.body.contains(#"type="text" name="url""#))
             #expect(!byURL.body.contains(#"name="ingredients""#))
             let recipe = try await RecipeService(db: app.db, texts: .de).create(RecipeInput(title: "Tee"), by: try #require(try await User.query(on: app.db).first()), imageFile: nil)
             let edit = try await browserGet(app, "/recipes/\(try recipe.requireID().uuidString)/edit", headers: headers)
