@@ -1,0 +1,14 @@
+.build/
+.swiftpm/
+*.sqlite
+*.sqlite-*
+.env
+DerivedData/
+.DS_Store
+.dev/
+
+# Server key (created next to a local dev database)
+token.key
+
+# Local tool folders (agent working notes)
+.superpowers/

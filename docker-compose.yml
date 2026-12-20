@@ -1,0 +1,31 @@
+# CookSwifty on a server in your home network.
+# Put a `.env` next to this file (template: `.env.example`). Start: `docker compose up -d`.
+services:
+  cookswifty:
+    image: ghcr.io/paddxy95/cookswifty:${COOKSWIFTY_VERSION:-latest}
+    container_name: cookswifty
+    restart: unless-stopped
+    ports:
+      - "${COOKSWIFTY_PORT:-8080}:8080"
+    environment:
+      # The address in the browser, e.g. https://recipes.example.org (no path).
+      PUBLIC_URL: ${PUBLIC_URL:?PUBLIC_URL is missing in .env}
+      # Sign-in provider (OIDC), see docs/sso.md.
+      OIDC_ISSUER: ${OIDC_ISSUER:?OIDC_ISSUER is missing in .env}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?OIDC_CLIENT_ID is missing in .env}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?OIDC_CLIENT_SECRET is missing in .env}
+      OIDC_NAME: ${OIDC_NAME:-SSO}
+      # Optional: these provider user IDs (sub) are always admins.
+      ADMIN_SUBJECTS: ${ADMIN_SUBJECTS:-}
+      # de or en
+      APP_LANGUAGE: ${APP_LANGUAGE:-de}
+      # Key for the sealed sign-in cookie – keep it separate from the data.
+      TOKEN_KEY: ${TOKEN_KEY:?TOKEN_KEY is missing in .env (openssl rand -base64 32)}
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      - cookswifty-data:/data
+
+volumes:
+  cookswifty-data:
+    # Fixed name, so `docker run -v cookswifty-data:/data …` (backup, docs/operations.md) hits the same volume.
+    name: cookswifty-data

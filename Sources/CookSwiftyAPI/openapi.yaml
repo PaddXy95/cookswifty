@@ -1,0 +1,788 @@
+openapi: 3.1.0
+info:
+  title: CookSwifty API
+  version: 1.0.0
+  license:
+    name: MIT
+    identifier: MIT
+  description: |
+    JSON API for a CookSwifty app. Sign-in happens in a browser window (Authorization Code + PKCE, see
+    docs/app-api.md); afterwards, send the device token in the header `Authorization: Bearer cs_…` (valid for 90 days
+    after its last use). Errors are `{"code", "message"}`: `code` is stable English, `message` follows the server's
+    language.
+servers:
+  - url: /api
+tags:
+  - name: Meta
+  - name: Account
+  - name: Recipes
+  - name: Import
+  - name: Admin
+paths:
+  /v1/version:
+    get:
+      operationId: getVersion
+      tags: [Meta]
+      summary: Server and API version (no sign-in needed)
+      responses:
+        "200":
+          description: Version
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Version"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/token:
+    post:
+      operationId: createToken
+      tags: [Account]
+      summary: Exchange the one-time code from `/api/authorize` for a device token (PKCE S256)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TokenRequest"
+      responses:
+        "200":
+          description: The device token (shown only now) and the device
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/logout:
+    post:
+      operationId: logout
+      tags: [Account]
+      summary: Sign this device out (its token stops working)
+      security: [{ bearer: [] }]
+      responses:
+        "204":
+          description: Signed out
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/me:
+    get:
+      operationId: getMe
+      tags: [Account]
+      summary: The signed-in account
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: The account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/me/devices:
+    get:
+      operationId: listDevices
+      tags: [Account]
+      summary: Connected devices of the account, newest first
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: The devices
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Device"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/me/devices/{id}:
+    delete:
+      operationId: revokeDevice
+      tags: [Account]
+      summary: Sign one of the own devices out
+      security: [{ bearer: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Signed out
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/recipes:
+    get:
+      operationId: listRecipes
+      tags: [Recipes]
+      summary: Recipes, searched in titles and ingredients, page by page
+      security: [{ bearer: [] }]
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: sort
+          in: query
+          schema: { $ref: "#/components/schemas/RecipeSort" }
+        - name: cursor
+          in: query
+          description: "`nextCursor` of the previous page."
+          schema: { type: string }
+        - name: limit
+          in: query
+          description: 1 to 100, default 50.
+          schema: { type: integer }
+      responses:
+        "200":
+          description: One page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecipePage" }
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createRecipe
+      tags: [Recipes]
+      summary: Create a recipe (an image from an import proposal comes along as `pendingImage`)
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecipeInput" }
+      responses:
+        "201":
+          description: The new recipe
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Recipe" }
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/recipes/random:
+    get:
+      operationId: getRandomRecipe
+      tags: [Recipes]
+      summary: A random recipe among the search results (404 without matches)
+      security: [{ bearer: [] }]
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: The pick
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecipeRef" }
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/recipes/{id}:
+    get:
+      operationId: getRecipe
+      tags: [Recipes]
+      summary: A recipe with the own stars and everyone's comments
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/RecipeID"
+      responses:
+        "200":
+          description: The recipe
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Recipe" }
+        default:
+          $ref: "#/components/responses/Error"
+    put:
+      operationId: updateRecipe
+      tags: [Recipes]
+      summary: Change a recipe (everyone may edit; the image stays)
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/RecipeID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecipeInput" }
+      responses:
+        "200":
+          description: The changed recipe
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Recipe" }
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteRecipe
+      tags: [Recipes]
+      summary: Delete a recipe (creator or admin)
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/RecipeID"
+      responses:
+        "204":
+          description: Deleted
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/recipes/{id}/image:
+    get:
+      operationId: getRecipeImage
+      tags: [Recipes]
+      summary: The recipe's image (404 without one); its address in `imagePath` changes when it is replaced
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/RecipeID"
+      responses:
+        "200":
+          description: The image
+          headers:
+            Cache-Control:
+              schema: { type: string }
+          content:
+            image/jpeg:
+              schema: { type: string, contentEncoding: binary }
+            image/png:
+              schema: { type: string, contentEncoding: binary }
+            image/webp:
+              schema: { type: string, contentEncoding: binary }
+        default:
+          $ref: "#/components/responses/Error"
+    put:
+      operationId: putRecipeImage
+      tags: [Recipes]
+      summary: Upload or replace the image (JPEG, PNG or WebP, at most 10 MB, checked by its first bytes)
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/RecipeID"
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, contentEncoding: binary }
+      responses:
+        "204":
+          description: Stored
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteRecipeImage
+      tags: [Recipes]
+      summary: Remove the image
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/RecipeID"
+      responses:
+        "204":
+          description: Removed
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/recipes/{id}/rating:
+    put:
+      operationId: setRating
+      tags: [Recipes]
+      summary: Set the own stars (1 to 5) or remove them (no `stars`)
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/RecipeID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Rating" }
+      responses:
+        "200":
+          description: The own rating
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Rating" }
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/recipes/{id}/comments:
+    post:
+      operationId: addComment
+      tags: [Recipes]
+      summary: Write a comment
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/RecipeID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CommentInput" }
+      responses:
+        "201":
+          description: The comment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Comment" }
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/recipes/{id}/comments/{commentID}:
+    delete:
+      operationId: deleteComment
+      tags: [Recipes]
+      summary: Delete a comment (author or admin)
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/RecipeID"
+        - name: commentID
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204":
+          description: Deleted
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/import/url:
+    post:
+      operationId: importURL
+      tags: [Import]
+      summary: Read the recipe of a web page as a proposal to edit; nothing is created (save it with createRecipe)
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ImportURLRequest" }
+      responses:
+        "200":
+          description: The proposal
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportProposal" }
+        default:
+          description: "Error; for a page that cannot be used, `code` is `address_invalid`, `address_not_allowed`, `page_unreachable`, `page_too_large` or `no_recipe_found` (422)"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/import/file:
+    post:
+      operationId: importFile
+      tags: [Import]
+      summary: Start importing a Mealie export (ZIP or JSON) or a schema.org JSON file (at most 200 MB)
+      security: [{ bearer: [] }]
+      parameters:
+        - name: filename
+          in: query
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, contentEncoding: binary }
+      responses:
+        "202":
+          description: The started import; poll getImportJob
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportJob" }
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/import/jobs/{id}:
+    get:
+      operationId: getImportJob
+      tags: [Import]
+      summary: Progress and result of an own import (kept for a day)
+      security: [{ bearer: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: The import
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportJob" }
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/admin/users:
+    get:
+      operationId: listUsers
+      tags: [Admin]
+      summary: All accounts, admins first (admins only)
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: The accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AdminUser" }
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/admin/users/{id}:
+    delete:
+      operationId: deleteUser
+      tags: [Admin]
+      summary: Delete an account with its ratings, comments, sessions and devices; its recipes stay (admins only)
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/UserID"
+      responses:
+        "204":
+          description: Deleted
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/admin/users/{id}/admin:
+    put:
+      operationId: setUserAdmin
+      tags: [Admin]
+      summary: Grant or revoke admin rights (never for the own account, the last admin or ADMIN_SUBJECTS; 409)
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/UserID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminChange" }
+      responses:
+        "200":
+          description: The account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminUser" }
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/admin/users/{id}/logout:
+    post:
+      operationId: forceLogoutUser
+      tags: [Admin]
+      summary: End all sessions and devices of an account (admins only)
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/UserID"
+      responses:
+        "204":
+          description: Signed out
+        default:
+          $ref: "#/components/responses/Error"
+components:
+  parameters:
+    UserID:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RecipeID:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  responses:
+    Error:
+      description: An error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: Stable English code, e.g. `not_found`, `unauthorized`, `invalid_input`.
+        message:
+          type: string
+          description: Text for people, in the server's language.
+    Version:
+      type: object
+      required: [server, api]
+      properties:
+        server:
+          type: string
+          description: The server's version label.
+        api:
+          type: string
+          description: The API version (`1`).
+    TokenRequest:
+      type: object
+      required: [code, codeVerifier, redirectUri]
+      properties:
+        code:
+          type: string
+        codeVerifier:
+          type: string
+          description: The PKCE verifier whose S256 challenge was sent to `/api/authorize`.
+        redirectUri:
+          type: string
+          description: Must be `dev.patmei.cookswifty:/auth`.
+    TokenResponse:
+      type: object
+      required: [token, device]
+      properties:
+        token:
+          type: string
+          description: "`cs_…`; send as `Authorization: Bearer`. Valid 90 days after its last use."
+        device:
+          $ref: "#/components/schemas/Device"
+    Device:
+      type: object
+      required: [id, name, createdAt, lastUsedAt, current]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: string
+          format: date-time
+          description: Updated at most once an hour.
+        current:
+          type: boolean
+          description: Whether this is the device making the request.
+    Me:
+      type: object
+      required: [id, displayName, subject, isAdmin]
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        username:
+          type: string
+        subject:
+          type: string
+          description: The account's ID at the sign-in provider (`sub`).
+        isAdmin:
+          type: boolean
+    RecipeSort:
+      type: string
+      enum: [newest, title, rating]
+      description: "`rating` sorts by the own stars."
+    RecipeRef:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string, format: uuid }
+    RecipeSummary:
+      type: object
+      required: [id, title, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        imagePath:
+          type: string
+          description: Path of the image on this server (send the token along), e.g. `/api/v1/recipes/{id}/image?v=…`.
+        myStars: { type: integer, minimum: 1, maximum: 5 }
+        minutes:
+          type: integer
+          description: Total time, or preparation plus cooking.
+        servings: { type: string }
+        createdAt: { type: string, format: date-time }
+    RecipePage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/RecipeSummary" }
+        nextCursor:
+          type: string
+          description: Missing on the last page.
+    Item:
+      type: object
+      required: [text, isHeading]
+      properties:
+        text: { type: string }
+        isHeading:
+          type: boolean
+          description: A section heading instead of an ingredient or step.
+    Person:
+      type: object
+      required: [id, displayName]
+      properties:
+        id: { type: string, format: uuid }
+        displayName: { type: string }
+    Comment:
+      type: object
+      required: [id, author, text, createdAt, canDelete]
+      properties:
+        id: { type: string, format: uuid }
+        author: { $ref: "#/components/schemas/Person" }
+        text: { type: string }
+        createdAt: { type: string, format: date-time }
+        canDelete: { type: boolean }
+    Recipe:
+      type: object
+      required: [id, title, ingredients, instructions, createdAt, updatedAt, comments, canDelete]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        servings: { type: string }
+        prepMinutes: { type: integer }
+        cookMinutes: { type: integer }
+        totalMinutes: { type: integer }
+        source:
+          type: string
+          description: A web address or plain text such as a cookbook.
+        sourceLink:
+          type: string
+          description: Set only when `source` is a web address.
+        ingredients:
+          type: array
+          items: { $ref: "#/components/schemas/Item" }
+        instructions:
+          type: array
+          items: { $ref: "#/components/schemas/Item" }
+        imagePath: { type: string }
+        createdBy: { $ref: "#/components/schemas/Person" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        myStars: { type: integer, minimum: 1, maximum: 5 }
+        comments:
+          type: array
+          description: Newest first.
+          items: { $ref: "#/components/schemas/Comment" }
+        canDelete:
+          type: boolean
+          description: Whether the caller may delete the recipe (creator or admin).
+    RecipeInput:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string }
+        description: { type: string }
+        servings: { type: string }
+        prepMinutes: { type: integer }
+        cookMinutes: { type: integer }
+        totalMinutes: { type: integer }
+        source:
+          type: string
+          description: A web address or plain text.
+        ingredients:
+          type: array
+          items: { $ref: "#/components/schemas/Item" }
+        instructions:
+          type: array
+          items: { $ref: "#/components/schemas/Item" }
+        pendingImage:
+          type: string
+          description: Only when creating; the `pendingImage` of an import proposal.
+    Rating:
+      type: object
+      properties:
+        stars: { type: integer, minimum: 1, maximum: 5 }
+    CommentInput:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string }
+    ImportURLRequest:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          description: A web address; without `http(s)://` it is tried with `https://`.
+    ImportNoteKind:
+      type: string
+      enum: [time_unreadable, image_missing, comment_without_account, source_dropped]
+      description: Something an import could not take over. More values may come.
+    ImportProposal:
+      type: object
+      required: [recipe, notes]
+      properties:
+        recipe: { $ref: "#/components/schemas/RecipeInput" }
+        pendingImage:
+          type: string
+          description: Pass it as `pendingImage` to createRecipe within an hour.
+        duplicate: { $ref: "#/components/schemas/RecipeTitle" }
+        notes:
+          type: array
+          items: { $ref: "#/components/schemas/ImportNoteKind" }
+    RecipeTitle:
+      type: object
+      required: [id, title]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+    ImportJobStatus:
+      type: string
+      enum: [reading, running, finished, failed]
+      description: More values may come.
+    ImportJob:
+      type: object
+      required: [id, filename, status]
+      properties:
+        id: { type: string, format: uuid }
+        filename: { type: string }
+        status: { $ref: "#/components/schemas/ImportJobStatus" }
+        done: { type: integer }
+        total: { type: integer }
+        summary: { $ref: "#/components/schemas/ImportSummary" }
+        message:
+          type: string
+          description: Why the import failed.
+    ImportSummary:
+      type: object
+      required: [created, skipped, failed, notes]
+      properties:
+        created:
+          type: array
+          items: { $ref: "#/components/schemas/RecipeTitle" }
+        skipped:
+          type: array
+          description: Titles that already existed.
+          items: { type: string }
+        failed:
+          type: array
+          items: { $ref: "#/components/schemas/ImportFailed" }
+        notes:
+          type: array
+          items: { $ref: "#/components/schemas/ImportNote" }
+    ImportFailed:
+      type: object
+      required: [title, reason]
+      properties:
+        title: { type: string }
+        reason: { type: string }
+    ImportNote:
+      type: object
+      required: [title, kind]
+      properties:
+        title: { type: string }
+        kind: { $ref: "#/components/schemas/ImportNoteKind" }
+        detail:
+          type: string
+          description: The account name or source text the note is about.
+    AdminUser:
+      type: object
+      required: [id, displayName, subject, isAdmin]
+      properties:
+        id: { type: string, format: uuid }
+        displayName: { type: string }
+        subject: { type: string }
+        isAdmin: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        lastLoginAt: { type: string, format: date-time }
+    AdminChange:
+      type: object
+      required: [isAdmin]
+      properties:
+        isAdmin: { type: boolean }
