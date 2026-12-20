@@ -11,6 +11,8 @@ func routes(_ app: Application) throws {
     DevLoginController().register(on: app)
     ImageController().register(on: app.protected)
     RecipesController().register(on: app.protected)
+    AccountController().register(on: app.protected)
+    AdminUsersController().register(on: app.protected)
 }
 
 extension Application {

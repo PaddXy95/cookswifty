@@ -147,3 +147,6 @@ th, td { text-align: left; padding: var(--space-2); border-bottom: 1px solid var
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .form-image { max-width: 16rem; border-radius: var(--radius); margin-bottom: var(--space-2); }
 .recipe-form { max-width: 48rem; }
+.facts dt { color: var(--ink-3); font-size: var(--text-sm); margin-top: var(--space-3); }
+.facts dd { margin: 0; }
+td .actions form { display: inline; }

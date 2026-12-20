@@ -114,6 +114,30 @@ struct Texts: Sendable {
     let cancel: String
     let formHasErrors: String
 
+    // MARK: Account and admin
+    let accountTitle: String
+    let accountName: String
+    let accountSubject: String
+    let accountIssuer: String
+    let accountHint: String
+    let adminUsersTitle: String
+    let adminUsersHint: String
+    let columnName: String
+    let columnSubject: String
+    let columnAdmin: String
+    let columnLastLogin: String
+    let never: String
+    let you: String
+    let makeAdmin: String
+    let revokeAdmin: String
+    let forceLogout: String
+    let deleteUser: String
+    let confirmForceLogout: @Sendable (String) -> String
+    let confirmDeleteUser: @Sendable (String) -> String
+    let notYourself: String
+    let lastAdmin: String
+    let adminBySubject: String
+
     /// The texts of a language.
     /// - Parameter language: The language.
     /// - Returns: `de` or `en`.
