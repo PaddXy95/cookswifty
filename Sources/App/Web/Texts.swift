@@ -209,6 +209,20 @@ struct Texts: Sendable {
     let openImage: String
     let closeImage: String
 
+    /// Background file import.
+    let importUploading: String
+    let importRunningTitle: String
+    let importReading: String
+    let importProgress: @Sendable (Int, Int) -> String
+    let importClosable: String
+    let importFailedTitle: String
+    let importFailed: String
+    let importAlreadyRunning: String
+    let importLatestRunning: @Sendable (String) -> String
+    let importLatestDone: @Sendable (String) -> String
+    let importShowProgress: String
+    let importShowSummary: String
+
     /// The texts of a language.
     /// - Parameter language: The language.
     /// - Returns: `de` or `en`.

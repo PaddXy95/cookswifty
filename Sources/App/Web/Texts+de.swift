@@ -165,10 +165,22 @@ extension Texts {
         importNoTitle: "Rezept ohne Titel.",
         noteSourceDropped: "Quelle weggelassen (keine erlaubte Adresse):",
         importBusy: "Wird importiert …",
-        importBusyHint: "Der Import läuft. Bei großen Exporten mit vielen Bildern kann das einige Minuten dauern – bitte die Seite offen lassen.",
+        importBusyHint: "Die Datei wird hochgeladen – bitte warten, bis das fertig ist. Danach kannst du die Seite schließen, der Import läuft auf dem Server weiter.",
         loadBusy: "Rezept wird geladen …",
         sourcePlaceholder: "https://… oder z. B. Omas Kochbuch",
         openImage: "Bild im Vollbild öffnen",
-        closeImage: "Vollbild schließen"
+        closeImage: "Vollbild schließen",
+        importUploading: "Wird hochgeladen …",
+        importRunningTitle: "Import läuft",
+        importReading: "Datei wird gelesen …",
+        importProgress: { "\($0) von \($1) Rezepten" },
+        importClosable: "Du kannst diese Seite schließen – der Import läuft weiter. Unter Neues Rezept → Datei findest du ihn wieder.",
+        importFailedTitle: "Import fehlgeschlagen",
+        importFailed: "Beim Import ist ein Fehler aufgetreten. Bereits angelegte Rezepte bleiben erhalten.",
+        importAlreadyRunning: "Es läuft schon ein Import von dir. Bitte warte, bis er fertig ist.",
+        importLatestRunning: { "Dein Import von „\($0)“ läuft." },
+        importLatestDone: { "Letzter Import: „\($0)“." },
+        importShowProgress: "Fortschritt ansehen",
+        importShowSummary: "Zusammenfassung ansehen"
     )
 }

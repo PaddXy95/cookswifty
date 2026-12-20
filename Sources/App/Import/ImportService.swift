@@ -42,9 +42,11 @@ struct ImportService {
     ///   - data: The uploaded file.
     ///   - filename: Its name (for the log).
     ///   - user: The importer.
+    ///   - progress: Told the number of recipes before the first and after each one.
     /// - Returns: What was created, skipped, failed and not taken over.
     /// - Throws: `ImportError` when the file cannot be read; database errors.
-    func importFile(_ data: Data, filename: String, by user: User) async throws -> ImportSummary {
+    func importFile(_ data: Data, filename: String, by user: User,
+                    progress: @Sendable (ImportProgress) async -> Void = { _ in }) async throws -> ImportSummary {
         let batch = try ImportFile.read(data, filename: filename)
         let users = try await User.query(on: db).all()
         var byUsername: [String: User] = [:]
@@ -60,8 +62,10 @@ struct ImportService {
             }
             summary.failed.append(.init(title: failure.name, reason: reason))
         }
-        for recipe in batch.recipes {
+        await progress(ImportProgress(done: 0, total: batch.recipes.count))
+        for (index, recipe) in batch.recipes.enumerated() {
             try await importOne(recipe, single: batch.recipes.count == 1, by: user, users: byUsername, into: &summary)
+            await progress(ImportProgress(done: index + 1, total: batch.recipes.count))
         }
         logger.info("Import by \(user.displayName) from \(filename): \(summary.created.count) created, \(summary.skipped.count) skipped, \(summary.failed.count) failed")
         return summary

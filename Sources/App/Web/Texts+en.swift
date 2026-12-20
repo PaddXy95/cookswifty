@@ -165,10 +165,22 @@ extension Texts {
         importNoTitle: "Recipe without a title.",
         noteSourceDropped: "Source left out (not an allowed address):",
         importBusy: "Importing …",
-        importBusyHint: "The import is running. Large exports with many images can take a few minutes – please keep this page open.",
+        importBusyHint: "The file is being uploaded – please wait until that is done. After that you can close the page; the import keeps running on the server.",
         loadBusy: "Loading recipe …",
         sourcePlaceholder: "https://… or e.g. Grandma's cookbook",
         openImage: "Open image full screen",
-        closeImage: "Close full screen"
+        closeImage: "Close full screen",
+        importUploading: "Uploading …",
+        importRunningTitle: "Import running",
+        importReading: "Reading the file …",
+        importProgress: { "\($0) of \($1) recipes" },
+        importClosable: "You can close this page – the import keeps running. You find it again under New recipe → File.",
+        importFailedTitle: "Import failed",
+        importFailed: "The import failed. Recipes created so far are kept.",
+        importAlreadyRunning: "One of your imports is still running. Please wait until it is done.",
+        importLatestRunning: { "Your import of „\($0)“ is running." },
+        importLatestDone: { "Last import: „\($0)“." },
+        importShowProgress: "Show progress",
+        importShowSummary: "Show summary"
     )
 }
