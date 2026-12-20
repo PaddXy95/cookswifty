@@ -53,6 +53,7 @@ func configure(_ app: Application, config: AppConfig, oidcProvider: (any OIDCPro
     app.migrations.add(CreateRecipes())
     app.migrations.add(CreateRecipeComments())
     app.migrations.add(CreateAPITokens())
+    app.migrations.add(AddRecipeShareToken())
 
     app.asyncCommands.use(CheckConfigCommand(), as: "check-config")
     _ = app.oidcUsedStates

@@ -6,6 +6,7 @@ A dead simple, self-hosted recipe collection. Recipes with an image, your own ra
 - **Ratings per person:** your own stars (1–5) on every recipe, plus dated comments everyone can read.
 - **Add recipes** by hand, from a web address (schema.org recipe data) or by importing a Mealie export: [Import](docs/import.md).
 - **Search, sort and a random recipe** (🎲) when you cannot decide.
+- **Share a recipe** with a public read-only link – no account needed to read it, no comments or ratings shown.
 - **Made for the kitchen:** mobile-first, light and dark, "keep screen on" while cooking, installable as a home-screen app.
 - **Sign-in only through your OIDC provider** (Pocket ID, Authentik, Keycloak, …) – no passwords in CookSwifty.
 - German or English interface (`APP_LANGUAGE`).

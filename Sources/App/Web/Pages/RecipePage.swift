@@ -3,15 +3,28 @@ import Foundation
 
 /// A recipe: image banner with the content sheet over its edge, title with the actions (keep screen on, edit; fixed to the bottom on phones), tiles for servings and time, your own stars, then ingredients and steps (tabs on phones,
 /// side by side on wide screens), the comments and delete.
+///
+/// With `publicToken` it is the read-only page behind a shared link: no menu, stars, comments, names or editing.
 struct RecipePage: HTML {
-    let nav: NavContext
+    let nav: NavContext?
     let recipe: Recipe
-    let myRating: MyRatingBlock
-    let comments: CommentsBlock
+    let myRating: MyRatingBlock?
+    let comments: CommentsBlock?
     /// Set right after saving the form („Rezept gespeichert.“).
     let justSaved: Bool
     let canDelete: Bool
     let texts: Texts
+    /// The recipe's public link while it is shared (members' view).
+    var shareURL: String? = nil
+    /// The key of the shared link when rendering the public page.
+    var publicToken: String? = nil
+
+    private var isPublic: Bool { publicToken != nil }
+
+    /// Where the image is served: members get `/images/…`, the public page only `/s/<key>/image`.
+    private func imageSource(_ file: String) -> String {
+        publicToken.map { "/s/\($0)/image" } ?? "/images/\(file)"
+    }
 
     private var id: String { recipe.id?.uuidString ?? "" }
 
@@ -42,21 +55,28 @@ struct RecipePage: HTML {
     private var stepCount: Int { recipe.instructions.filter { !$0.isHeading }.count }
 
     var body: some HTML {
-        PageLayout(title: recipe.title, nav: nav, texts: texts) {
+        PageLayout(title: recipe.title, nav: nav, texts: texts, publicView: isPublic) {
             if justSaved {
                 // Floats over the page and fades out, so the image stays at the top.
                 p(.class("toast"), .custom(name: "role", value: "status")) { "✓ \(texts.recipeSaved)" }
             }
             if let image = recipe.imageFile {
-                a(.class("recipe-hero"), .href("/images/\(image)"), .data("lightbox", value: ""),
+                a(.class("recipe-hero"), .href(imageSource(image)), .data("lightbox", value: ""),
                   .custom(name: "aria-label", value: texts.openImage)) {
-                    img(.class("recipe-image"), .src("/images/\(image)"), .alt(""), .custom(name: "decoding", value: "async"))
+                    img(.class("recipe-image"), .src(imageSource(image)), .alt(""), .custom(name: "decoding", value: "async"))
                 }
             }
             article(.class("recipe-sheet recipe")) {
                 div(.class("recipe-title")) {
                     h1 { recipe.title }
                     actionBar
+                }
+                if !isPublic {
+                    if let shareURL, let id = recipe.id {
+                        SharePanel(recipeID: id, url: shareURL, title: recipe.title, texts: texts)
+                    } else {
+                        div(.id("share-panel")) {}
+                    }
                 }
                 if let description = recipe.descriptionText {
                     p(.class("recipe-description")) { description }
@@ -91,8 +111,11 @@ struct RecipePage: HTML {
                     }
                 }
             }
-            comments
-            if canDelete {
+            if let comments { comments }
+            if isPublic {
+                p(.class("public-footer muted")) { texts.sharedFooter }
+            }
+            if canDelete && !isPublic {
                 form(.class("danger-zone"), .method(.post), .action("/recipes/\(id)/delete"),
                      .custom(name: "hx-post", value: "/recipes/\(id)/delete"),
                      .custom(name: "hx-confirm", value: texts.confirmDelete(recipe.title))) {
@@ -102,12 +125,13 @@ struct RecipePage: HTML {
             if let image = recipe.imageFile {
                 dialog(.id("lightbox"), .class("lightbox"), .custom(name: "aria-label", value: recipe.title)) {
                     button(.type(.button), .class("lightbox-close"), .custom(name: "aria-label", value: texts.closeImage)) { "×" }
-                    img(.src("/images/\(image)"), .alt(recipe.title), .custom(name: "loading", value: "lazy"))
+                    img(.src(imageSource(image)), .alt(recipe.title), .custom(name: "loading", value: "lazy"))
                 }
                 script(.src(AssetVersion.path("/js/lightbox.js")), .custom(name: "defer", value: "")) {}
             }
             script(.src(AssetVersion.path("/js/wakelock.js")), .custom(name: "defer", value: "")) {}
             script(.src(AssetVersion.path("/js/servings.js")), .custom(name: "defer", value: "")) {}
+            if !isPublic { script(.src(AssetVersion.path("/js/share.js")), .custom(name: "defer", value: "")) {} }
         }
     }
 
@@ -123,7 +147,7 @@ struct RecipePage: HTML {
             if let minutes = recipe.displayMinutes {
                 tile(texts.timeLabel) { texts.minutes(minutes) }
             }
-            myRating
+            if let myRating { myRating }
         }
         if let source = recipe.sourceURL {
             p(.class("recipe-source")) {
@@ -151,9 +175,27 @@ struct RecipePage: HTML {
                 span { texts.keepScreenOn }
                 input(.type(.checkbox))
             }
-            a(.class("button"), .href("/recipes/\(id)/edit"), .custom(name: "aria-label", value: texts.edit)) {
-                Icon(name: .edit, size: 18)
-                span(.class("wide-label")) { texts.edit }
+            if !isPublic {
+                if let shareURL {
+                    button(.type(.button), .class("button"), .data("share-url", value: shareURL), .data("share-title", value: recipe.title),
+                           .custom(name: "aria-label", value: texts.share)) {
+                        Icon(name: .share, size: 18)
+                        span(.class("wide-label")) { texts.share }
+                    }
+                } else {
+                    form(.class("share-form"), .method(.post), .action("/recipes/\(id)/share"),
+                         .custom(name: "hx-post", value: "/recipes/\(id)/share"), .custom(name: "hx-target", value: "#share-panel"),
+                         .custom(name: "hx-swap", value: "outerHTML")) {
+                        button(.type(.submit), .class("button"), .custom(name: "aria-label", value: texts.share)) {
+                            Icon(name: .share, size: 18)
+                            span(.class("wide-label")) { texts.share }
+                        }
+                    }
+                }
+                a(.class("button"), .href("/recipes/\(id)/edit"), .custom(name: "aria-label", value: texts.edit)) {
+                    Icon(name: .edit, size: 18)
+                    span(.class("wide-label")) { texts.edit }
+                }
             }
         }
     }
@@ -189,6 +231,37 @@ struct ServingsStepper: HTML {
                 button(.type(.button), .class("step"), .data("step", value: "-1"), .custom(name: "aria-label", value: texts.fewerServings), .hidden) { "−" }
                 span(.class("tile-value"), .custom(name: "aria-live", value: "polite")) { servings }
                 button(.type(.button), .class("step"), .data("step", value: "1"), .custom(name: "aria-label", value: texts.moreServings), .hidden) { "+" }
+            }
+        }
+    }
+}
+
+/// `#share-panel`: the public link of a shared recipe, a button that shares or copies it and „Teilen beenden“.
+struct SharePanel: HTML {
+    let recipeID: UUID
+    let url: String
+    let title: String
+    let texts: Texts
+
+    private var path: String { "/recipes/\(recipeID.uuidString)" }
+
+    var body: some HTML {
+        section(.id("share-panel"), .class("share-panel"), .custom(name: "aria-label", value: texts.shareTitle)) {
+            p(.class("share-title")) {
+                Icon(name: .share, size: 16)
+                texts.shareTitle
+            }
+            label(.class("visually-hidden"), .for("share-link")) { texts.shareLinkLabel }
+            input(.type(.text), .id("share-link"), .class("share-link"), .value(url), .readonly)
+            p(.class("hint")) { texts.shareHint }
+            div(.class("share-actions")) {
+                button(.type(.button), .class("primary"), .data("share-url", value: url), .data("share-title", value: title),
+                       .data("copied", value: texts.shareCopied)) { texts.shareSend }
+                form(.method(.post), .action("\(path)/unshare"), .custom(name: "hx-post", value: "\(path)/unshare"),
+                     .custom(name: "hx-target", value: "#share-panel"), .custom(name: "hx-swap", value: "outerHTML"),
+                     .custom(name: "hx-confirm", value: texts.shareEndConfirm)) {
+                    button(.type(.submit), .class("link-button")) { texts.shareEnd }
+                }
             }
         }
     }

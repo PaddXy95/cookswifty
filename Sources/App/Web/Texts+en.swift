@@ -200,6 +200,15 @@ extension Texts {
         devicesTitle: "Connected devices",
         devicesEmpty: "No devices connected.",
         deviceSince: { "connected on \($0)" },
-        deviceRevoke: "Sign out"
+        deviceRevoke: "Sign out",
+        share: "Share",
+        shareTitle: "Shared publicly",
+        shareHint: "Anyone with this link can read the recipe without signing in – without stars and comments.",
+        shareSend: "Share link",
+        shareCopied: "✓ Link copied",
+        shareEnd: "Stop sharing",
+        shareEndConfirm: "Disable the link? Anyone who has it can no longer see the recipe.",
+        shareLinkLabel: "Link to the recipe",
+        sharedFooter: "Shared with CookSwifty"
     ))
 }

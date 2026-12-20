@@ -14,6 +14,7 @@ func routes(_ app: Application) throws {
     AccountController().register(on: app.protected)
     AdminUsersController().register(on: app.protected)
     APIAuthorizeController().register(on: app)
+    SharedRecipeController().register(on: app)
     try registerAPI(app)
 }
 

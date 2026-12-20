@@ -155,6 +155,34 @@ struct RecipeService {
                             canDelete: Self.canDelete(recipe, by: viewer))
     }
 
+    /// The key of a recipe's public link, created on first use (16 random bytes, base64url, 22 characters).
+    /// - Throws: 404, database errors.
+    func share(_ id: UUID) async throws -> String {
+        let recipe = try await find(id)
+        if let token = recipe.shareToken { return token }
+        var generator = SystemRandomNumberGenerator()
+        let token = base64URL(Data((0..<16).map { _ in UInt8.random(in: .min ... .max, using: &generator) }))
+        recipe.shareToken = token
+        try await recipe.save(on: db)
+        return token
+    }
+
+    /// Ends a recipe's public link.
+    /// - Throws: 404, database errors.
+    func unshare(_ id: UUID) async throws {
+        let recipe = try await find(id)
+        recipe.shareToken = nil
+        try await recipe.save(on: db)
+    }
+
+    /// The recipe behind a public link.
+    /// - Throws: 404 for a malformed, unknown or ended key.
+    func shared(token: String) async throws -> Recipe {
+        guard token.count == 22, token.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }),
+              let recipe = try await Recipe.query(on: db).filter(\.$shareToken == token).first() else { throw Abort(.notFound) }
+        return recipe
+    }
+
     /// Whether someone may delete a recipe: its creator or an admin.
     static func canDelete(_ recipe: Recipe, by user: User) -> Bool {
         user.isAdmin || recipe.$createdBy.id == user.id
