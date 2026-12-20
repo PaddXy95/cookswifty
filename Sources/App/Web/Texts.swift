@@ -206,6 +206,9 @@ struct Texts: Sendable {
 
     let sourcePlaceholder: String
 
+    let openImage: String
+    let closeImage: String
+
     /// The texts of a language.
     /// - Parameter language: The language.
     /// - Returns: `de` or `en`.

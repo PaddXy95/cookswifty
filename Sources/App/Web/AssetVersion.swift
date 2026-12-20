@@ -8,7 +8,7 @@ import Vapor
 /// (`/css/app.css?v=…`), which changes exactly when the file changes.
 enum AssetVersion {
     /// The files that get a fingerprint, relative to `Public/`.
-    static let files = ["css/app.css", "js/htmx.min.js", "js/wakelock.js", "js/form.js", "js/servings.js", "js/busy.js"]
+    static let files = ["css/app.css", "js/htmx.min.js", "js/wakelock.js", "js/form.js", "js/servings.js", "js/busy.js", "js/lightbox.js"]
 
     private static let configured = NIOLockedValueBox<[String: String]?>(nil)
     private static let detected = fingerprints(publicDirectory: DirectoryConfiguration.detect().publicDirectory)

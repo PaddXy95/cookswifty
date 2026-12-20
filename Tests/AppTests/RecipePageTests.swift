@@ -77,6 +77,24 @@ struct RecipePageTests {
         }
     }
 
+    @Test func heroImageOpensFullScreen() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            let headers = try await login(app, fake)
+            let user = try #require(try await User.query(on: app.db).first())
+            let image = try app.images.save(ImageBytes.jpeg, texts: .de)
+            let recipe = try await RecipeService(db: app.db, texts: .de).create(RecipeInput(title: "Brot"), by: user, imageFile: image)
+            let page = try await browserGet(app, "/recipes/\(try recipe.requireID())", headers: headers)
+            #expect(page.body.contains(#"<a class="recipe-hero" href="/images/\#(image)" data-lightbox="" aria-label="\#(Texts.de.openImage)""#))
+            #expect(page.body.contains(#"<dialog id="lightbox""#))
+            #expect(page.body.contains(#"aria-label="\#(Texts.de.closeImage)""#))
+            #expect(page.body.contains("/js/lightbox.js"))
+            let noImage = try await fullRecipe(app, by: user)
+            let plain = try await browserGet(app, "/recipes/\(try noImage.requireID())", headers: headers)
+            #expect(!plain.body.contains("lightbox"))
+        }
+    }
+
     @Test func sourceLinkIsSafe() async throws {
         let fake = FakeOIDCProvider()
         try await withTestApp(oidc: fake) { app in

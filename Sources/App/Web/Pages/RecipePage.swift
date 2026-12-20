@@ -47,7 +47,10 @@ struct RecipePage: HTML {
                 p(.class("notice"), .custom(name: "role", value: "status")) { "✓ \(texts.recipeSaved)" }
             }
             if let image = recipe.imageFile {
-                div(.class("recipe-hero")) { img(.class("recipe-image"), .src("/images/\(image)"), .alt("")) }
+                a(.class("recipe-hero"), .href("/images/\(image)"), .data("lightbox", value: ""),
+                  .custom(name: "aria-label", value: texts.openImage)) {
+                    img(.class("recipe-image"), .src("/images/\(image)"), .alt(""))
+                }
             }
             article(.class("recipe-sheet recipe")) {
                 div(.class("recipe-title")) {
@@ -94,6 +97,13 @@ struct RecipePage: HTML {
                      .custom(name: "hx-confirm", value: texts.confirmDelete(recipe.title))) {
                     button(.type(.submit), .class("danger")) { texts.delete }
                 }
+            }
+            if let image = recipe.imageFile {
+                dialog(.id("lightbox"), .class("lightbox"), .custom(name: "aria-label", value: recipe.title)) {
+                    button(.type(.button), .class("lightbox-close"), .custom(name: "aria-label", value: texts.closeImage)) { "×" }
+                    img(.src("/images/\(image)"), .alt(recipe.title))
+                }
+                script(.src(AssetVersion.path("/js/lightbox.js")), .custom(name: "defer", value: "")) {}
             }
             script(.src(AssetVersion.path("/js/wakelock.js")), .custom(name: "defer", value: "")) {}
             script(.src(AssetVersion.path("/js/servings.js")), .custom(name: "defer", value: "")) {}

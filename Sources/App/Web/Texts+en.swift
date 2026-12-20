@@ -167,6 +167,8 @@ extension Texts {
         importBusy: "Importing …",
         importBusyHint: "The import is running. Large exports with many images can take a few minutes – please keep this page open.",
         loadBusy: "Loading recipe …",
-        sourcePlaceholder: "https://… or e.g. Grandma's cookbook"
+        sourcePlaceholder: "https://… or e.g. Grandma's cookbook",
+        openImage: "Open image full screen",
+        closeImage: "Close full screen"
     )
 }
