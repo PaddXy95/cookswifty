@@ -3,8 +3,8 @@
   "short_name": "CookSwifty",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f7f3ee",
-  "theme_color": "#c2552d",
+  "background_color": "#f2f2f4",
+  "theme_color": "#b3362c",
   "icons": [
     { "src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/img/icon-512.png", "sizes": "512x512", "type": "image/png" },

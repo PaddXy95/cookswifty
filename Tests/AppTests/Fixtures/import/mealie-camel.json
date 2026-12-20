@@ -1,0 +1,19 @@
+{"id":"0b2f7c1e-1111-4a5b-9c3d-000000000001","userId":"0b2f7c1e-1111-4a5b-9c3d-0000000000aa","groupId":"0b2f7c1e-1111-4a5b-9c3d-0000000000bb",
+ "name":"Käsespätzle","slug":"kasespatzle","description":"Wie bei Oma.","image":"Xy12",
+ "recipeServings":4.0,"recipeYieldQuantity":0.0,"recipeYield":"4 Portionen",
+ "totalTime":"1 Stunde","prepTime":"20 Minuten","performTime":"40 Minuten",
+ "totalTimeSeconds":3600,"prepTimeSeconds":1200,"performTimeSeconds":2400,
+ "recipeCategory":[{"id":"c1","name":"Hauptgericht","slug":"hauptgericht"}],"tags":[{"id":"t1","name":"vegetarisch","slug":"vegetarisch"}],
+ "rating":4.4,"orgURL":"https://test.example/spaetzle","dateAdded":"2025-03-01","createdAt":"2025-03-01T18:30:00",
+ "recipeIngredient":[
+  {"quantity":null,"unit":null,"food":null,"note":"","display":"","title":"Teig","originalText":null,"referenceId":"r1"},
+  {"quantity":400.0,"unit":{"id":"u1","name":"g"},"food":{"id":"f1","name":"Mehl"},"note":"","display":"400 g Mehl","title":null,"originalText":null,"referenceId":"r2"},
+  {"quantity":4.0,"unit":null,"food":{"id":"f2","name":"Eier"},"note":"","display":"","title":null,"originalText":"4 Eier","referenceId":"r3"},
+  {"quantity":200.0,"unit":{"id":"u1","name":"g"},"food":{"id":"f3","name":"Bergkäse"},"note":"gerieben","display":"","title":"Käse","originalText":null,"referenceId":"r4"}],
+ "recipeInstructions":[
+  {"id":"s1","title":"","summary":"","text":"Teig schlagen, bis er Blasen wirft.","ingredientReferences":[]},
+  {"id":"s2","title":"Fertigstellen","summary":"","text":"Spätzle schaben und mit Käse schichten.","ingredientReferences":[]}],
+ "notes":[{"title":"Tipp","text":"Mit Röstzwiebeln servieren."}],
+ "comments":[
+  {"id":"k1","recipeId":"0b2f","text":"Super lecker!","createdAt":"2025-04-02T19:00:00","updatedAt":"2025-04-02T19:00:00","userId":"u-anna","user":{"id":"u-anna","username":"Anna","admin":false,"fullName":"Anna A."}},
+  {"id":"k2","recipeId":"0b2f","text":"Mehr Käse!","createdAt":"2025-05-10T12:00:00","updatedAt":"2025-05-10T12:00:00","userId":"u-x","user":{"id":"u-x","username":"unbekannt","admin":false,"fullName":"X"}}]}

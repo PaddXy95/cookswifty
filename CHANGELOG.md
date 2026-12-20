@@ -4,12 +4,22 @@ All notable changes to CookSwifty are documented here. Versions follow [Semantic
 
 ## [Unreleased]
 
+### Added
+- Import from a web address: the recipe data of the page (schema.org) fills the new-recipe form, image included;
+  nothing is saved until you save. Addresses in the local network are refused.
+- Import of Mealie exports (one recipe or all recipes, ZIP or JSON) and schema.org JSON files, with a summary of what
+  was created, skipped, failed or not taken over. Mealie ratings become the importer's own stars, comments go to the
+  account with the same user name. File imports run in the background with a progress page that may be closed.
+- Loading bar when a page or action takes a moment, images that load with a placeholder, and the recipe image in
+  full screen.
+
 ## [0.1.0] – 2026-12-20
 
 ### Added
 - Shared recipe collection with title, description, servings, times, source, ingredients and steps (with section
   headings) and one image per recipe.
-- Stars (1–5) and a comment per person on every recipe; the list shows the average.
+- Your own stars (1–5) on every recipe (everyone sees only their own), dated comments everyone can read, and
+  servings +/- that scale the ingredient amounts.
 - Search in titles and ingredients, sorting by newest, title or rating, and a random recipe.
 - Sign-in only through one OIDC provider; the first account (or `ADMIN_SUBJECTS`) is admin. Account page, user
   administration with force sign-out, `check-config`.

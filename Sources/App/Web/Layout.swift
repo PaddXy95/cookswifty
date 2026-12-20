@@ -39,7 +39,9 @@ struct PageLayout<Content: HTML>: HTMLDocument {
 
     var title: String { "\(pageTitle) · CookSwifty" }
     var lang: String { texts.languageCode }
-    var bodyAttributes: [HTMLAttribute<HTMLTag.body>] { nav == nil ? [.class("auth")] : [] }
+    var bodyAttributes: [HTMLAttribute<HTMLTag.body>] {
+        (nav == nil ? [.class("auth")] : []) + [.custom(name: "hx-indicator", value: "#page-loader")]
+    }
 
     /// Viewport (with safe areas), htmx config (error responses are swapped too, a 204 is not), theme colors for light
     /// and dark, icons, the web manifest, and the stylesheet and htmx with their fingerprints.
@@ -53,9 +55,11 @@ struct PageLayout<Content: HTML>: HTMLDocument {
         link(.rel("manifest"), .href("/manifest.webmanifest"))
         link(.rel(.stylesheet), .href(AssetVersion.path("/css/app.css")))
         script(.src(AssetVersion.path("/js/htmx.min.js"))) {}
+        script(.src(AssetVersion.path("/js/loader.js")), .custom(name: "defer", value: "")) {}
     }
 
     var body: some HTML {
+        div(.id("page-loader"), .class("page-loader htmx-indicator"), .custom(name: "aria-hidden", value: "true")) {}
         if let nav {
             SiteNav(context: nav, texts: texts)
         }

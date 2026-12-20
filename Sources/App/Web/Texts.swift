@@ -161,6 +161,68 @@ struct Texts: Sendable {
     let fewerServings: String
     let moreServings: String
 
+    /// Tabs on „Neues Rezept“.
+    let fromManual: String
+    let fromURL: String
+    let fromFile: String
+    let newRecipeWays: String
+    let urlLabel: String
+    let urlHint: String
+    let loadRecipe: String
+    let checkAndSave: String
+    let recipeExists: String
+    let noRecipeFound: String
+    let addressInvalid: String
+    let addressNotAllowed: String
+    let pageUnreachable: String
+    let pageTooLarge: String
+    let noteTimeUnreadable: String
+    let noteImageMissing: String
+
+    /// File import.
+    let fileLabel: String
+    let fileHint: String
+    let importButton: String
+    let importDocs: String
+    let importAnother: String
+    let summaryTitle: String
+    let summaryCreated: String
+    let summarySkipped: String
+    let summaryFailed: String
+    let summaryNotes: String
+    let summaryNothing: String
+    let noteCommentWithoutAccount: String
+    let fileMissing: String
+    let fileUnknownFormat: String
+    let fileTooLarge: String
+    let fileUnreadable: String
+
+    let importNoTitle: String
+    let noteSourceDropped: String
+
+    let importBusy: String
+    let importBusyHint: String
+    let loadBusy: String
+
+    let sourcePlaceholder: String
+
+    let openImage: String
+    let closeImage: String
+
+    /// Background file import.
+    let importUploading: String
+    let importRunningTitle: String
+    let importReading: String
+    let importProgress: @Sendable (Int, Int) -> String
+    let importClosable: String
+    let importFailedTitle: String
+    let importFailed: String
+    let importAlreadyRunning: String
+    let importLatestRunning: @Sendable (String) -> String
+    let importLatestDone: @Sendable (String) -> String
+    let importShowProgress: String
+    let importShowSummary: String
+
     /// The texts of a language.
     /// - Parameter language: The language.
     /// - Returns: `de` or `en`.

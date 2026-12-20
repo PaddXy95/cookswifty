@@ -20,7 +20,7 @@ struct SiteNav: HTML {
     var body: some HTML {
         header(.class("site-header")) {
             a(.class("brand"), .href("/")) {
-                span(.class("brand-mark"), .custom(name: "aria-hidden", value: "true")) { Icon(name: .bowl, size: 18) }
+                img(.class("brand-mark"), .src("/favicon.svg"), .alt(""), .width(30), .height(30))
                 "CookSwifty"
             }
             input(.type(.checkbox), .id("nav-toggle"), .class("nav-toggle"), .custom(name: "aria-label", value: texts.openMenu))

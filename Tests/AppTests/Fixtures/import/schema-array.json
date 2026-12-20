@@ -1,0 +1,6 @@
+[
+ {"@context":"https://schema.org","@type":"Recipe","name":"Pfannkuchen","recipeIngredient":["250 g Mehl","3 Eier","500 ml Milch"],
+  "recipeInstructions":"Alles verrühren.\nIn der Pfanne ausbacken.","image":{"@type":"ImageObject","url":"https://test.example/p.jpg"}},
+ {"@context":"https://schema.org","@type":"Recipe","name":"Gurkensalat","recipeIngredient":["1 Gurke","Salz"],
+  "recipeInstructions":{"1":{"text":"Gurke hobeln."},"2":{"text":"Salzen."}}}
+]

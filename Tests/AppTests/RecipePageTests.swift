@@ -43,6 +43,58 @@ struct RecipePageTests {
         #expect(Texts.en.minutes(90) == "1 h 30 min")
     }
 
+    @Test func ratingShownOnceAtTheTop() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            let headers = try await login(app, fake)
+            let user = try #require(try await User.query(on: app.db).first())
+            let recipe = try await fullRecipe(app, by: user)
+            try await RatingService(db: app.db, texts: .de).set(recipeID: recipe.requireID(), user: user, stars: 3)
+            let page = try await browserGet(app, "/recipes/\(try recipe.requireID())", headers: headers)
+            #expect(page.body.components(separatedBy: #"id="my-rating""#).count == 2)
+            #expect(page.body.contains(#"id="my-rating" class="tile my-rating""#))
+            #expect(page.body.contains(#"aria-label="\#(Texts.de.clearRating)""#))
+            #expect(!page.body.contains(#"<span class="tile-label">\#(Texts.de.ratingLabel)</span>"#))
+            #expect(!page.body.contains(Texts.de.myStars(3)))
+            let rating = try #require(page.body.range(of: #"id="my-rating""#))
+            let tabs = try #require(page.body.range(of: #"class="tabs""#))
+            #expect(rating.lowerBound < tabs.lowerBound)
+        }
+    }
+
+    @Test func freeTextSourceIsShownWithoutLink() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            let headers = try await login(app, fake)
+            let user = try #require(try await User.query(on: app.db).first())
+            let recipe = try await RecipeService(db: app.db, texts: .de)
+                .create(RecipeInput(title: "Brot", sourceURL: "Omas Kochbuch S. 42"), by: user, imageFile: nil)
+            let page = try await browserGet(app, "/recipes/\(try recipe.requireID())", headers: headers)
+            #expect(page.body.contains("Omas Kochbuch S. 42"))
+            #expect(!page.body.contains(#"href="Omas"#))
+            let form = try await browserGet(app, "/recipes/\(try recipe.requireID())/edit", headers: headers)
+            #expect(form.body.contains(#"type="text" name="sourceURL" value="Omas Kochbuch S. 42""#))
+        }
+    }
+
+    @Test func heroImageOpensFullScreen() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            let headers = try await login(app, fake)
+            let user = try #require(try await User.query(on: app.db).first())
+            let image = try app.images.save(ImageBytes.jpeg, texts: .de)
+            let recipe = try await RecipeService(db: app.db, texts: .de).create(RecipeInput(title: "Brot"), by: user, imageFile: image)
+            let page = try await browserGet(app, "/recipes/\(try recipe.requireID())", headers: headers)
+            #expect(page.body.contains(#"<a class="recipe-hero" href="/images/\#(image)" data-lightbox="" aria-label="\#(Texts.de.openImage)""#))
+            #expect(page.body.contains(#"<dialog id="lightbox""#))
+            #expect(page.body.contains(#"aria-label="\#(Texts.de.closeImage)""#))
+            #expect(page.body.contains("/js/lightbox.js"))
+            let noImage = try await fullRecipe(app, by: user)
+            let plain = try await browserGet(app, "/recipes/\(try noImage.requireID())", headers: headers)
+            #expect(!plain.body.contains("lightbox"))
+        }
+    }
+
     @Test func sourceLinkIsSafe() async throws {
         let fake = FakeOIDCProvider()
         try await withTestApp(oidc: fake) { app in
@@ -51,7 +103,7 @@ struct RecipePageTests {
             let recipe = try await fullRecipe(app, by: user)
             let page = try await browserGet(app, "/recipes/\(try recipe.requireID())", headers: headers)
             #expect(page.body.contains(#"href="https://www.example.org/kuchen""#))
-            #expect(page.body.contains(#"rel="noopener noreferrer""#))
+            #expect(page.body.contains(#"href="https://www.example.org/kuchen" target="_blank" rel="noopener noreferrer""#))
             #expect(page.body.contains(">www.example.org<"))
         }
     }
@@ -84,8 +136,7 @@ struct RecipePageTests {
             try await comments.add(recipeID: recipe.requireID(), user: anna, text: "Mein Kommentar", now: Date(timeIntervalSince1970: 1_800_086_400))
             let page = try await browserGet(app, "/recipes/\(try recipe.requireID())", headers: headers)
             #expect(page.body.contains(#"value="4" id="star-4" checked"#))
-            #expect(page.body.contains(Texts.de.myStars(4)))
-            #expect(!page.body.contains(Texts.de.myStars(2)))
+            #expect(!page.body.contains(#"value="2" id="star-2" checked"#))
             #expect(page.body.contains("Mein Kommentar"))
             #expect(page.body.contains("Zu trocken"))
             #expect(page.body.contains(Texts.de.dateTime(Date(timeIntervalSince1970: 1_800_000_000))))

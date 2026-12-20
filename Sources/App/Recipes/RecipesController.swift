@@ -9,6 +9,10 @@ struct RecipesController {
         routes.get("random", use: random)
         routes.get("recipes", "new", use: newForm)
         routes.on(.POST, "recipes", body: .collect(maxSize: "12mb"), use: create)
+        routes.post("recipes", "import-url", use: importURL)
+        routes.on(.POST, "recipes", "import-file", body: .collect(maxSize: "200mb"), use: importFile)
+        routes.get("imports", ":id", use: importJobPage)
+        routes.get("imports", ":id", "status", use: importJobStatus)
         routes.get("recipes", ":id", "edit", use: editForm)
         routes.on(.POST, "recipes", ":id", body: .collect(maxSize: "12mb"), use: update)
         routes.get("recipes", ":id", use: show)
@@ -40,7 +44,7 @@ struct RecipesController {
         let user = try req.currentUser
         let rating = try await myRatingBlock(req, recipeID: id, saved: false)
         let page = RecipePage(nav: try await req.nav(.recipes), recipe: recipe, myRating: rating,
-                              comments: try await commentsBlock(req, recipeID: id, saved: false), myStars: rating.stars,
+                              comments: try await commentsBlock(req, recipeID: id, saved: false),
                               justSaved: req.query[String.self, at: "saved"] == "1",
                               canDelete: user.isAdmin || recipe.$createdBy.id == user.id, texts: req.texts)
         return try await HTMLResponse(page).encodeResponse(for: req)
@@ -133,7 +137,13 @@ struct RecipesController {
     }
 
     func newForm(req: Request) async throws -> Response {
-        try await HTMLResponse(RecipeFormPage(nav: try await req.nav(.newRecipe), values: RecipeForm(), recipe: nil, errors: [], texts: req.texts))
+        let from = try? req.query.get(String.self, at: "from")
+        if from == "file" { return try await importFilePage(req: req) }
+        if from == "url" {
+            return try await HTMLResponse(ImportURLPage(nav: try await req.nav(.newRecipe), url: "", error: nil, texts: req.texts))
+                .encodeResponse(for: req)
+        }
+        return try await HTMLResponse(RecipeFormPage(nav: try await req.nav(.newRecipe), values: RecipeForm(), recipe: nil, errors: [], texts: req.texts))
             .encodeResponse(for: req)
     }
 
@@ -163,6 +173,8 @@ struct RecipesController {
             let input = try RecipeService.validate(try form.input(texts: req.texts), texts: req.texts)
             if form.hasNewImage, let data = form.image?.data {
                 newImage = try images.save(Data(data.readableBytesView), texts: req.texts)
+            } else if recipe == nil, let pending = form.pendingImage, !pending.isEmpty {
+                newImage = images.claimTemporary(pending)
             }
             let saved: Recipe
             if let recipe {

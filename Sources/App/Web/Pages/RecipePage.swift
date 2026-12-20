@@ -1,14 +1,13 @@
 import Elementary
 import Foundation
 
-/// A recipe: image banner with the content sheet over its edge, title with the actions (keep screen on, edit; fixed to the bottom on phones), tiles for servings, time and rating, then ingredients and steps (tabs on phones,
-/// side by side on wide screens), the ratings and delete.
+/// A recipe: image banner with the content sheet over its edge, title with the actions (keep screen on, edit; fixed to the bottom on phones), tiles for servings and time, your own stars, then ingredients and steps (tabs on phones,
+/// side by side on wide screens), the comments and delete.
 struct RecipePage: HTML {
     let nav: NavContext
     let recipe: Recipe
     let myRating: MyRatingBlock
     let comments: CommentsBlock
-    let myStars: Int?
     /// Set right after saving the form („Rezept gespeichert.“).
     let justSaved: Bool
     let canDelete: Bool
@@ -48,7 +47,10 @@ struct RecipePage: HTML {
                 p(.class("notice"), .custom(name: "role", value: "status")) { "✓ \(texts.recipeSaved)" }
             }
             if let image = recipe.imageFile {
-                div(.class("recipe-hero")) { img(.class("recipe-image"), .src("/images/\(image)"), .alt("")) }
+                a(.class("recipe-hero"), .href("/images/\(image)"), .data("lightbox", value: ""),
+                  .custom(name: "aria-label", value: texts.openImage)) {
+                    img(.class("recipe-image"), .src("/images/\(image)"), .alt(""), .custom(name: "decoding", value: "async"))
+                }
             }
             article(.class("recipe-sheet recipe")) {
                 div(.class("recipe-title")) {
@@ -88,10 +90,6 @@ struct RecipePage: HTML {
                     }
                 }
             }
-            section(.class("ratings")) {
-                h2(.class("visually-hidden")) { texts.ratingsTitle }
-                myRating
-            }
             comments
             if canDelete {
                 form(.class("danger-zone"), .method(.post), .action("/recipes/\(id)/delete"),
@@ -99,6 +97,13 @@ struct RecipePage: HTML {
                      .custom(name: "hx-confirm", value: texts.confirmDelete(recipe.title))) {
                     button(.type(.submit), .class("danger")) { texts.delete }
                 }
+            }
+            if let image = recipe.imageFile {
+                dialog(.id("lightbox"), .class("lightbox"), .custom(name: "aria-label", value: recipe.title)) {
+                    button(.type(.button), .class("lightbox-close"), .custom(name: "aria-label", value: texts.closeImage)) { "×" }
+                    img(.src("/images/\(image)"), .alt(recipe.title), .custom(name: "loading", value: "lazy"))
+                }
+                script(.src(AssetVersion.path("/js/lightbox.js")), .custom(name: "defer", value: "")) {}
             }
             script(.src(AssetVersion.path("/js/wakelock.js")), .custom(name: "defer", value: "")) {}
             script(.src(AssetVersion.path("/js/servings.js")), .custom(name: "defer", value: "")) {}
@@ -117,21 +122,16 @@ struct RecipePage: HTML {
             if let minutes = recipe.displayMinutes {
                 tile(texts.timeLabel) { texts.minutes(minutes) }
             }
-            tile(texts.ratingLabel) {
-                if let myStars {
-                    span(.class("stars"), .custom(name: "aria-label", value: texts.myStars(myStars))) {
-                        String(repeating: "★", count: myStars)
-                        span(.class("count")) { String(repeating: "★", count: 5 - myStars) }
-                    }
-                } else {
-                    texts.noRating
-                }
-            }
+            myRating
         }
         if let source = recipe.sourceURL {
             p(.class("recipe-source")) {
                 "\(texts.source): "
-                a(.href(source), .target(.blank), .rel("noopener noreferrer")) { URL(string: source)?.host ?? source }
+                if let url = RecipeService.webAddress(source) {
+                    a(.href(source), .target(.blank), .rel("noopener noreferrer")) { url.host ?? source }
+                } else {
+                    source
+                }
             }
         }
     }

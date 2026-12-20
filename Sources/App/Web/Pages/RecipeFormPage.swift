@@ -15,6 +15,8 @@ struct RecipeForm: Content {
     var instructions: String? = nil
     var image: File? = nil
     var removeImage: String? = nil
+    /// A pending image of a URL import, taken over on save when no new image was uploaded.
+    var pendingImage: String? = nil
 
     /// The form filled from a stored recipe.
     /// - Parameter recipe: The recipe.
@@ -54,7 +56,7 @@ struct RecipeForm: Content {
 }
 
 /// Create or edit a recipe: on wide screens three columns (photo, title, numbers, description and source | ingredients |
-/// steps), on phones one. Plan 3 adds „from URL“ and „import file“ above it.
+/// steps), on phones one. A new recipe shows the switch „Von Hand · Von URL · Datei“ above it.
 struct RecipeFormPage: HTML {
     let nav: NavContext
     let values: RecipeForm
@@ -62,6 +64,16 @@ struct RecipeFormPage: HTML {
     let recipe: Recipe?
     let errors: [String]
     let texts: Texts
+    /// The active tab of a new recipe (a prefilled URL import shows „Von URL“).
+    var tab: NewRecipeTabs.Tab = .manual
+    /// Hints above the form, e.g. „Bitte prüfen und speichern.“
+    var notices: [String] = []
+    /// A recipe the URL import would duplicate.
+    var duplicate: Recipe? = nil
+
+    private var pendingImage: String? {
+        values.pendingImage.flatMap { ImageStore.isValidName($0) ? $0 : nil }
+    }
 
     private var action: String { recipe?.id.map { "/recipes/\($0.uuidString)" } ?? "/recipes" }
     private var cancelLink: String { recipe?.id.map { "/recipes/\($0.uuidString)" } ?? "/" }
@@ -69,6 +81,19 @@ struct RecipeFormPage: HTML {
 
     var body: some HTML {
         PageLayout(title: title, nav: nav, texts: texts) {
+            if recipe == nil { NewRecipeTabs(active: tab, texts: texts) }
+            if !notices.isEmpty || duplicate != nil {
+                div(.class("notice"), .custom(name: "role", value: "status")) {
+                    for notice in notices { p { notice } }
+                    if let duplicate, let id = duplicate.id {
+                        p {
+                            texts.recipeExists
+                            " "
+                            a(.href("/recipes/\(id.uuidString)")) { duplicate.title }
+                        }
+                    }
+                }
+            }
             form(.id("recipe-form"), .class("recipe-form"), .method(.post), .action(action), .custom(name: "enctype", value: "multipart/form-data")) {
                 div(.class("form-head")) {
                     h1 { title }
@@ -86,12 +111,17 @@ struct RecipeFormPage: HTML {
                         label(.class("photo")) {
                             if let image = recipe?.imageFile {
                                 img(.src("/images/\(image)"), .alt(""))
+                            } else if let pendingImage {
+                                img(.src("/images/pending/\(pendingImage)"), .alt(""))
                             } else {
                                 Icon(name: .camera, size: 24)
                                 span { texts.photo }
                             }
                             input(.type(.file), .name("image"), .id("image-input"), .custom(name: "accept", value: "image/jpeg,image/png,image/webp"),
                                   .custom(name: "aria-label", value: recipe?.imageFile == nil ? texts.photo : texts.changePhoto))
+                        }
+                        if let pendingImage {
+                            input(.type(.hidden), .name("pendingImage"), .value(pendingImage))
                         }
                         field(texts.titleLabel, extraClass: "title-field") {
                             input(.type(.text), .name("title"), .value(values.title), .required, .custom(name: "maxlength", value: "200"))
@@ -112,7 +142,8 @@ struct RecipeFormPage: HTML {
                             textarea(.name("description"), .custom(name: "rows", value: "3"), .style("min-height: 5rem")) { values.description ?? "" }
                         }
                         field(texts.sourceLabel) {
-                            input(.type(.url), .name("sourceURL"), .value(values.sourceURL ?? ""), .placeholder("https://"))
+                            input(.type(.text), .name("sourceURL"), .value(values.sourceURL ?? ""), .placeholder(texts.sourcePlaceholder),
+                                  .custom(name: "maxlength", value: "2000"))
                         }
                     }
                     field(texts.ingredients, hint: texts.headingHint, extraClass: "tall") {

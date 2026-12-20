@@ -15,6 +15,8 @@ let package = Package(
         .package(url: "https://github.com/elementary-swift/elementary.git", exact: "0.9.0"),
         .package(url: "https://github.com/elementary-swift/elementary-htmx.git", exact: "0.7.0"),
         .package(url: "https://github.com/PaddXy95/OIDCKit.git", from: "0.1.0"),
+        .package(url: "https://github.com/weichsel/ZIPFoundation.git", from: "0.9.19"),
+        .package(url: "https://github.com/swift-server/async-http-client.git", from: "1.37.0"),
     ],
     targets: [
         .executableTarget(
@@ -30,6 +32,9 @@ let package = Package(
                 .product(name: "Elementary", package: "elementary"),
                 .product(name: "ElementaryHTMX2", package: "elementary-htmx"),
                 .product(name: "OIDCKit", package: "OIDCKit"),
+                .product(name: "ZIPFoundation", package: "ZIPFoundation"),
+                .product(name: "AsyncHTTPClient", package: "async-http-client"),
+                .product(name: "NIOHTTP1", package: "swift-nio"),
             ],
             swiftSettings: swiftSettings
         ),
@@ -41,7 +46,9 @@ let package = Package(
                 .product(name: "OIDCKitTesting", package: "OIDCKit"),
                 .product(name: "Fluent", package: "fluent"),
                 .product(name: "Elementary", package: "elementary"),
+                .product(name: "ZIPFoundation", package: "ZIPFoundation"),
             ],
+            resources: [.copy("Fixtures")],
             swiftSettings: swiftSettings
         ),
     ]

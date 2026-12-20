@@ -1,8 +1,8 @@
 import Elementary
 import Foundation
 
-/// The viewer's own stars (`#my-rating`): five big stars that save on tap, a way to remove the rating and a short
-/// „saved“ note after each change.
+/// The viewer's own stars (`#my-rating`) as a tile next to servings and time: five stars that save on tap, a small ×
+/// to remove the rating and a short „saved“ mark after each change.
 struct MyRatingBlock: HTML {
     let recipeID: UUID
     let stars: Int?
@@ -12,28 +12,31 @@ struct MyRatingBlock: HTML {
     private var path: String { "/recipes/\(recipeID.uuidString)/rating" }
 
     var body: some HTML {
-        form(.id("my-rating"), .class("my-rating"), .method(.post), .action(path),
+        form(.id("my-rating"), .class("tile my-rating"), .method(.post), .action(path),
              .custom(name: "hx-post", value: path), .custom(name: "hx-trigger", value: "change, submit"),
              .custom(name: "hx-target", value: "#my-rating"), .custom(name: "hx-swap", value: "outerHTML")) {
             fieldset(.class("star-picker")) {
-                legend { texts.yourRating }
-                div(.class("star-row")) {
-                    for value in stride(from: 5, through: 1, by: -1) {
-                        input(.type(.radio), .name("stars"), .value(String(value)), .id("star-\(value)"))
-                            .attributes(.checked, when: stars == value)
-                        label(.for("star-\(value)"), .custom(name: "aria-label", value: texts.starCount(value))) { "★" }
+                legend(.class("tile-label")) {
+                    texts.yourRating
+                    if saved {
+                        span(.class("saved"), .custom(name: "role", value: "status")) { " ✓ \(texts.saved)" }
+                    }
+                }
+                div(.class("rating-row")) {
+                    div(.class("star-row")) {
+                        for value in stride(from: 5, through: 1, by: -1) {
+                            input(.type(.radio), .name("stars"), .value(String(value)), .id("star-\(value)"))
+                                .attributes(.checked, when: stars == value)
+                            label(.for("star-\(value)"), .custom(name: "aria-label", value: texts.starCount(value))) { "★" }
+                        }
+                    }
+                    if stars != nil {
+                        button(.type(.submit), .name("clear"), .custom(name: "value", value: "1"), .class("clear-rating"),
+                               .custom(name: "aria-label", value: texts.clearRating), .title(texts.clearRating)) { "×" }
                     }
                 }
             }
-            div(.class("rating-status")) {
-                if stars != nil {
-                    button(.type(.submit), .name("clear"), .custom(name: "value", value: "1"), .class("link-button")) { texts.clearRating }
-                }
-                if saved {
-                    span(.class("saved"), .custom(name: "role", value: "status")) { "✓ \(texts.saved)" }
-                }
-                noscript { button(.type(.submit)) { texts.saveRating } }
-            }
+            noscript { button(.type(.submit)) { texts.saveRating } }
         }
     }
 }

@@ -29,6 +29,20 @@ struct RecipesPageTests {
         }
     }
 
+    @Test func pagesHaveLoadingBarAndLazyImages() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            let (headers, user) = try await signedIn(app, fake)
+            let image = try app.images.save(ImageBytes.jpeg, texts: .de)
+            _ = try await RecipeService(db: app.db, texts: .de).create(RecipeInput(title: "Brot"), by: user, imageFile: image)
+            let page = try await browserGet(app, "/", headers: headers)
+            #expect(page.body.contains(#"<div id="page-loader" class="page-loader htmx-indicator" aria-hidden="true">"#))
+            #expect(page.body.contains(##"hx-indicator="#page-loader""##))
+            #expect(page.body.contains("/js/loader.js"))
+            #expect(page.body.contains(#"class="card-image" src="/images/\#(image)" alt="" loading="lazy" decoding="async""#))
+        }
+    }
+
     @Test func requiresLogin() async throws {
         try await withTestApp { app in
             let page = try await browserGet(app, "/", headers: .sameOrigin)
