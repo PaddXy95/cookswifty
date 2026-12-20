@@ -1,4 +1,5 @@
 import Fluent
+import SQLKit
 import Foundation
 
 /// A recipe of the shared collection (spec „Datenmodell“).
@@ -15,6 +16,8 @@ final class Recipe: Model, @unchecked Sendable {
     @OptionalField(key: "cook_minutes") var cookMinutes: Int?
     @OptionalField(key: "total_minutes") var totalMinutes: Int?
     @OptionalField(key: "source_url") var sourceURL: String?
+    /// Key of the public read-only link `/s/<key>`; nil while the recipe is not shared.
+    @OptionalField(key: "share_token") var shareToken: String?
     @OptionalField(key: "image_file") var imageFile: String?
     @OptionalParent(key: "created_by") var createdBy: User?
     /// Lower-cased title and ingredient texts, searched with `contains`.
@@ -99,5 +102,18 @@ struct CreateRecipes: AsyncMigration {
     func revert(on database: any Database) async throws {
         try await database.schema(RecipeRating.schema).delete()
         try await database.schema(Recipe.schema).delete()
+    }
+}
+
+/// Adds `recipes.share_token` with a unique index (the key of a recipe's public link).
+struct AddRecipeShareToken: AsyncMigration {
+    func prepare(on database: any Database) async throws {
+        try await database.schema(Recipe.schema).field("share_token", .string).update()
+        try await (database as! any SQLDatabase).raw("CREATE UNIQUE INDEX recipes_share_token ON recipes (share_token)").run()
+    }
+
+    func revert(on database: any Database) async throws {
+        try await (database as! any SQLDatabase).raw("DROP INDEX recipes_share_token").run()
+        try await database.schema(Recipe.schema).deleteField("share_token").update()
     }
 }

@@ -247,6 +247,17 @@ struct TextsData: Sendable {
     let deviceSince: @Sendable (String) -> String
     let deviceRevoke: String
 
+    /// Sharing a recipe.
+    let share: String
+    let shareTitle: String
+    let shareHint: String
+    let shareSend: String
+    let shareCopied: String
+    let shareEnd: String
+    let shareEndConfirm: String
+    let shareLinkLabel: String
+    let sharedFooter: String
+
     // MARK: end of texts (new texts go above this line)
 }
 

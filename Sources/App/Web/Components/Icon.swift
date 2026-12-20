@@ -3,7 +3,7 @@ import Elementary
 /// A line icon as inline SVG in the current text color (decorative: `aria-hidden`).
 struct Icon: HTML {
     enum Name: String {
-        case book, dice, plus, user, users, menu, search, clock, edit, screen, camera, bowl
+        case book, dice, plus, user, users, menu, search, clock, edit, screen, camera, bowl, share
     }
 
     let name: Name
@@ -19,6 +19,7 @@ struct Icon: HTML {
         case .menu: #"<path d="M4 7h16M4 12h16M4 17h16"/>"#
         case .search: #"<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>"#
         case .clock: #"<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>"#
+        case .share: #"<path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>"#
         case .edit: #"<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>"#
         case .screen: #"<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>"#
         case .camera: #"<path d="M4 8.5a2 2 0 0 1 2-2h2l1.5-2h5L16 6.5h2a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8.5Z"/><circle cx="12" cy="12.5" r="3.3"/>"#
