@@ -31,4 +31,13 @@ enum ImportNote: Sendable, Equatable {
     case commentWithoutAccount(String)
     /// The source was not an http(s) address and was left out.
     case sourceDropped(String)
+
+    /// The note with its text cut for the summary.
+    var shortened: ImportNote {
+        switch self {
+        case .timeUnreadable, .imageMissing: self
+        case .commentWithoutAccount(let name): .commentWithoutAccount(ImportSummary.short(name))
+        case .sourceDropped(let source): .sourceDropped(ImportSummary.short(source))
+        }
+    }
 }

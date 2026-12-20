@@ -181,6 +181,7 @@ extension Texts {
         importLatestRunning: { "Your import of „\($0)“ is running." },
         importLatestDone: { "Last import: „\($0)“." },
         importShowProgress: "Show progress",
-        importShowSummary: "Show summary"
+        importShowSummary: "Show summary",
+        importServerBusy: "Others are uploading a file right now. Please try again in a moment."
     )
 }

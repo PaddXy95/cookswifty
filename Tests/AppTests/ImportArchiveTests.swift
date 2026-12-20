@@ -91,6 +91,12 @@ struct ImportArchiveTests {
         #expect(throws: ImportError.tooLarge) { try ImportFile.read(zip, filename: "x.zip", maxTotalBytes: 100) }
     }
 
+    @Test func tooManyEntriesAreRefused() throws {
+        let zip = try makeZip((0..<4).map { ("recipes/r\($0)/r\($0).json", try mealie("R\($0)", slug: "r\($0)")) })
+        #expect(throws: ImportError.tooLarge) { try ImportFile.read(zip, filename: "x.zip", maxEntries: 3) }
+        #expect(try ImportFile.read(zip, filename: "x.zip", maxEntries: 4).recipes.count == 4)
+    }
+
     @Test func lyingSizeHeaderIsCapped() throws {
         let bomb = Data(repeating: 0x20, count: 6 * 1_024 * 1_024) + Data("{}".utf8)
         var zip = try makeZip([("recipes/a/a.json", bomb), ("recipes/b/b.json", try mealie("B", slug: "b"))], deflate: true)

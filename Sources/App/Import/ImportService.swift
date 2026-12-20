@@ -13,11 +13,29 @@ struct ImportSummary: Sendable, Equatable {
     struct Failed: Sendable, Equatable {
         let title: String
         let reason: String
+
+        init(title: String, reason: String) {
+            self.title = ImportSummary.short(title)
+            self.reason = ImportSummary.short(reason)
+        }
     }
 
     struct Note: Sendable, Equatable {
         let title: String
         let note: ImportNote
+
+        init(title: String, note: ImportNote) {
+            self.title = ImportSummary.short(title)
+            self.note = note.shortened
+        }
+    }
+
+    /// Texts from the file are kept at most this long, so a finished import holds little memory.
+    static let maxText = 200
+
+    /// A text cut to `maxText` characters plus „…“.
+    static func short(_ text: String) -> String {
+        text.count > maxText ? String(text.prefix(maxText)) + "…" : text
     }
 
     var created: [Created] = []
@@ -114,7 +132,7 @@ struct ImportService {
             return
         }
         if try await existing(sourceURL: valid.sourceURL, title: valid.title) != nil {
-            summary.skipped.append(title)
+            summary.skipped.append(ImportSummary.short(title))
             return
         }
         var imageFile: String?

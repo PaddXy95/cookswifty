@@ -66,6 +66,22 @@ struct ImportServiceTests {
         }
     }
 
+    @Test func summaryTextsAreShortened() async throws {
+        try await withTestApp { app in
+            let importer = try await createUser(app)
+            let data = try mealie(String(repeating: "T", count: 5_000), slug: "a") { object in
+                object["comments"] = [["text": "x", "user": ["username": String(repeating: "u", count: 5_000)]]]
+            }
+            let summary = try await service(app).importFile(data, filename: "a.json", by: importer)
+            #expect(summary.failed.allSatisfy { $0.title.count <= ImportSummary.maxText + 1 && $0.reason.count <= ImportSummary.maxText + 1 })
+            let short = try mealie("Alpha", slug: "b") { object in
+                object["comments"] = [["text": "x", "user": ["username": String(repeating: "u", count: 5_000)]]]
+            }
+            let notes = try await service(app).importFile(short, filename: "b.json", by: importer).notes
+            #expect(notes.allSatisfy { if case .commentWithoutAccount(let name) = $0.note { name.count <= ImportSummary.maxText + 1 } else { true } })
+        }
+    }
+
     @Test func starsAreTheImportersOwn() async throws {
         try await withTestApp { app in
             let importer = try await createUser(app, subject: "p", name: "Patrick")
