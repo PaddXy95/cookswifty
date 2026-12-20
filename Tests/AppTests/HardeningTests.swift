@@ -54,4 +54,12 @@ struct HardeningTests {
             }
         }
     }
+
+    /// Phones snap a tap to the nearest clickable element; the hidden star radios must not be one.
+    @Test func starRadiosTakeNoTaps() throws {
+        let css = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Public/css/app.css"), encoding: .utf8)
+        let rule = try #require(css.split(separator: "\n").first { $0.hasPrefix(".star-row input {") })
+        #expect(rule.contains("pointer-events: none"))
+    }
 }

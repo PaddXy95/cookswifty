@@ -199,8 +199,10 @@ label { display: block; color: var(--ink-2); }
 .star-picker legend { padding: 0; margin-bottom: 2px; white-space: nowrap; }
 .star-picker .saved { font-size: .75rem; }
 .rating-row { display: flex; align-items: center; gap: 4px; }
-.star-row { display: inline-flex; flex-direction: row-reverse; }
-.star-row input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.star-row { position: relative; display: inline-flex; flex-direction: row-reverse; }
+/* The radios stay focusable for the keyboard but never take a tap: phones snap a tap to the nearest clickable
+   element, and the stacked radios (topmost: 1 star) would win over the star label under the finger. */
+.star-row input { position: absolute; left: 0; top: 0; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .star-row label { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem; line-height: 1; color: var(--line); cursor: pointer; transition: color .1s, transform .1s; }
 .star-row input:checked ~ label { color: var(--accent); }
 @media (hover: hover) {
