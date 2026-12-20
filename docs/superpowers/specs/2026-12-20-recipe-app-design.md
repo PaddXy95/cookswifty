@@ -426,3 +426,8 @@ Gebaut wie bei WatchSwifty:
   Konten, Rezept angelegt/geändert/gelöscht; `notice`: Admin-Aktionen; `debug`: jede Anfrage, Bewertungen, Kommentare.
 - **Gestaltung:** Menü oben, Karten im Stil „B · App“, Formular im Aufbau „C · Kompakt“ (Mockups: Artifact
   „CookSwifty Layout-Vorschläge“, Seite „Auswahl“).
+- **Teilen (2026-12-20):** Auf der Rezeptseite „Teilen“. Erzeugt pro Rezept einmal einen Link `/s/<Zufalls-Schlüssel>`
+  (nicht die Rezept-ID), den jeder Angemeldete teilen oder mit „Teilen beenden“ ungültig machen kann; Löschen des
+  Rezepts beendet ihn auch. Die Seite hinter dem Link ist ohne Anmeldung lesbar: Bild, Titel, Beschreibung, Zeiten,
+  Zutaten, Schritte, Quelle, Portionen umrechnen, Bildschirm anlassen – ohne Menü, Sterne, Kommentare, Namen und
+  Bearbeiten, mit `noindex`. Die App-API bekommt das Teilen vorerst nicht.

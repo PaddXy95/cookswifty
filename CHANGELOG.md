@@ -4,6 +4,11 @@ All notable changes to CookSwifty are documented here. Versions follow [Semantic
 
 ## [Unreleased]
 
+### Added
+- Share a recipe: **Teilen** creates a public link `/s/…` that anyone can read without signing in – image, times,
+  ingredients and steps, without stars, comments or names, not indexed by search engines. **Teilen beenden** (stop
+  sharing) ends the link.
+
 ## [0.1.0] – 2026-12-20
 
 ### Added

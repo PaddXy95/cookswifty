@@ -21,6 +21,8 @@ struct RecipesController {
         routes.post("recipes", ":id", "comments", use: addComment)
         routes.post("recipes", ":id", "comments", ":commentID", "delete", use: deleteComment)
         routes.post("recipes", ":id", "delete", use: delete)
+        routes.post("recipes", ":id", "share", use: share)
+        routes.post("recipes", ":id", "unshare", use: unshare)
     }
 
     /// The recipe ID from the path; 404 for anything that is not a UUID.
@@ -47,7 +49,8 @@ struct RecipesController {
         let page = RecipePage(nav: try await req.nav(.recipes), recipe: recipe, myRating: rating,
                               comments: try await commentsBlock(req, recipeID: id, saved: false),
                               justSaved: req.query[String.self, at: "saved"] == "1",
-                              canDelete: RecipeService.canDelete(recipe, by: user), texts: req.texts)
+                              canDelete: RecipeService.canDelete(recipe, by: user), texts: req.texts,
+                              shareURL: recipe.shareToken.map { Self.shareURL(req, token: $0) })
         return try await HTMLResponse(page).encodeResponse(for: req)
     }
 
@@ -97,6 +100,31 @@ struct RecipesController {
             return try await HTMLResponse(try await commentsBlock(req, recipeID: id, saved: false)).encodeResponse(for: req)
         }
         return req.redirect(to: "/recipes/\(id.uuidString)#comments", redirectType: .normal)
+    }
+
+    /// The full public address of a shared recipe.
+    static func shareURL(_ req: Request, token: String) -> String {
+        req.application.appConfig.publicURL.absoluteString.trimmingSuffix("/") + "/s/" + token
+    }
+
+    /// `POST /recipes/:id/share`: creates the public link (once) and shows it.
+    func share(req: Request) async throws -> Response {
+        let id = try recipeID(req)
+        let token = try await req.recipes.share(id)
+        let recipe = try await req.recipes.find(id)
+        req.logger.info("Recipe shared: \"\(recipe.title.logSafe)\" by \(req.actorName)")
+        guard req.isHTMX else { return req.redirect(to: "/recipes/\(id.uuidString)", redirectType: .normal) }
+        return try await HTMLResponse(SharePanel(recipeID: id, url: Self.shareURL(req, token: token), title: recipe.title, texts: req.texts))
+            .encodeResponse(for: req)
+    }
+
+    /// `POST /recipes/:id/unshare`: ends the public link.
+    func unshare(req: Request) async throws -> Response {
+        let id = try recipeID(req)
+        try await req.recipes.unshare(id)
+        req.logger.info("Sharing ended by \(req.actorName)")
+        guard req.isHTMX else { return req.redirect(to: "/recipes/\(id.uuidString)", redirectType: .normal) }
+        return Response(status: .ok, body: .init(string: #"<div id="share-panel"></div>"#))
     }
 
     func delete(req: Request) async throws -> Response {
@@ -198,5 +226,12 @@ struct RecipesController {
                                       errors: [error.reason], texts: req.texts)
             return try await HTMLResponse(status: error.status, page).encodeResponse(for: req)
         }
+    }
+}
+
+extension String {
+    /// The text without one trailing `suffix`.
+    func trimmingSuffix(_ suffix: String) -> String {
+        hasSuffix(suffix) ? String(dropLast(suffix.count)) : self
     }
 }
