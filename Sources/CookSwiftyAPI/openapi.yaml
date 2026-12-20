@@ -16,6 +16,7 @@ tags:
   - name: Meta
   - name: Account
   - name: Recipes
+  - name: Import
 paths:
   /v1/version:
     get:
@@ -336,6 +337,71 @@ paths:
           description: Deleted
         default:
           $ref: "#/components/responses/Error"
+  /v1/import/url:
+    post:
+      operationId: importURL
+      tags: [Import]
+      summary: Read the recipe of a web page as a proposal to edit; nothing is created (save it with createRecipe)
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ImportURLRequest" }
+      responses:
+        "200":
+          description: The proposal
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportProposal" }
+        default:
+          description: "Error; for a page that cannot be used, `code` is `address_invalid`, `address_not_allowed`, `page_unreachable`, `page_too_large` or `no_recipe_found` (422)"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/import/file:
+    post:
+      operationId: importFile
+      tags: [Import]
+      summary: Start importing a Mealie export (ZIP or JSON) or a schema.org JSON file (at most 200 MB)
+      security: [{ bearer: [] }]
+      parameters:
+        - name: filename
+          in: query
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, contentEncoding: binary }
+      responses:
+        "202":
+          description: The started import; poll getImportJob
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportJob" }
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/import/jobs/{id}:
+    get:
+      operationId: getImportJob
+      tags: [Import]
+      summary: Progress and result of an own import (kept for a day)
+      security: [{ bearer: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: The import
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportJob" }
+        default:
+          $ref: "#/components/responses/Error"
 components:
   parameters:
     RecipeID:
@@ -556,3 +622,81 @@ components:
       required: [text]
       properties:
         text: { type: string }
+    ImportURLRequest:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          description: A web address; without `http(s)://` it is tried with `https://`.
+    ImportNoteKind:
+      type: string
+      enum: [time_unreadable, image_missing, comment_without_account, source_dropped]
+      description: Something an import could not take over. More values may come.
+    ImportProposal:
+      type: object
+      required: [recipe, notes]
+      properties:
+        recipe: { $ref: "#/components/schemas/RecipeInput" }
+        pendingImage:
+          type: string
+          description: Pass it as `pendingImage` to createRecipe within an hour.
+        duplicate: { $ref: "#/components/schemas/RecipeTitle" }
+        notes:
+          type: array
+          items: { $ref: "#/components/schemas/ImportNoteKind" }
+    RecipeTitle:
+      type: object
+      required: [id, title]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+    ImportJobStatus:
+      type: string
+      enum: [reading, running, finished, failed]
+      description: More values may come.
+    ImportJob:
+      type: object
+      required: [id, filename, status]
+      properties:
+        id: { type: string, format: uuid }
+        filename: { type: string }
+        status: { $ref: "#/components/schemas/ImportJobStatus" }
+        done: { type: integer }
+        total: { type: integer }
+        summary: { $ref: "#/components/schemas/ImportSummary" }
+        message:
+          type: string
+          description: Why the import failed.
+    ImportSummary:
+      type: object
+      required: [created, skipped, failed, notes]
+      properties:
+        created:
+          type: array
+          items: { $ref: "#/components/schemas/RecipeTitle" }
+        skipped:
+          type: array
+          description: Titles that already existed.
+          items: { type: string }
+        failed:
+          type: array
+          items: { $ref: "#/components/schemas/ImportFailed" }
+        notes:
+          type: array
+          items: { $ref: "#/components/schemas/ImportNote" }
+    ImportFailed:
+      type: object
+      required: [title, reason]
+      properties:
+        title: { type: string }
+        reason: { type: string }
+    ImportNote:
+      type: object
+      required: [title, kind]
+      properties:
+        title: { type: string }
+        kind: { $ref: "#/components/schemas/ImportNoteKind" }
+        detail:
+          type: string
+          description: The account name or source text the note is about.

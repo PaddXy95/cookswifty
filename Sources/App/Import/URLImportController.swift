@@ -11,55 +11,31 @@ extension RecipesController {
     func importURL(req: Request) async throws -> Response {
         let texts = req.texts
         let raw = (try? req.content.decode(ImportURLForm.self).url)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let address = raw.contains("://") || raw.isEmpty ? raw : "https://\(raw)"
-        func failure(_ message: String) async throws -> Response {
-            try await HTMLResponse(status: .unprocessableEntity,
-                                   ImportURLPage(nav: try await req.nav(.newRecipe), url: raw, error: message, texts: texts))
+        let proposal: ImportProposal
+        do {
+            proposal = try await req.importer.proposal(for: raw, by: try req.currentUser)
+        } catch let error as ProposalError {
+            return try await HTMLResponse(status: .unprocessableEntity,
+                                          ImportURLPage(nav: try await req.nav(.newRecipe), url: raw, error: error.message(texts), texts: texts))
                 .encodeResponse(for: req)
         }
-        guard let url = URL(string: address), let host = url.host, !host.isEmpty else { return try await failure(texts.addressInvalid) }
-
-        let page: (finalURL: URL, response: FetchResponse)
-        do {
-            page = try await req.application.fetcher.fetch(url, maxBytes: 5 * 1_024 * 1_024)
-        } catch let error as FetchError {
-            req.logger.warning("URL import failed for \(host): \(error)")
-            switch error {
-            case .invalidURL: return try await failure(texts.addressInvalid)
-            case .blockedAddress: return try await failure(texts.addressNotAllowed)
-            case .tooLarge: return try await failure(texts.pageTooLarge)
-            case .httpStatus, .unreachable, .tooManyRedirects: return try await failure(texts.pageUnreachable)
-            }
-        }
-        let html = String(data: page.response.body, encoding: .utf8) ?? String(decoding: page.response.body, as: UTF8.self)
-        guard let found = SchemaRecipeParser.recipes(inHTML: html, pageURL: page.finalURL).first else {
-            req.logger.warning("URL import failed for \(host): no recipe on the page")
-            return try await failure(texts.noRecipeFound)
-        }
-
-        let importer = req.importer
         var notices = [texts.checkAndSave]
-        if found.notes.contains(.timeUnreadable) { notices.append(texts.noteTimeUnreadable) }
+        if proposal.notes.contains(.timeUnreadable) { notices.append(texts.noteTimeUnreadable) }
+        if proposal.notes.contains(.imageMissing) { notices.append(texts.noteImageMissing) }
+        let input = proposal.input
         var form = RecipeForm()
-        form.title = found.input.title
-        form.description = found.input.description
-        form.servings = found.input.servings
-        form.prepMinutes = found.input.prepMinutes.map(String.init)
-        form.cookMinutes = found.input.cookMinutes.map(String.init)
-        form.totalMinutes = found.input.totalMinutes.map(String.init)
-        form.sourceURL = found.input.sourceURL
-        form.ingredients = RecipeText.text(ingredients: found.input.ingredients)
-        form.instructions = RecipeText.text(instructions: found.input.instructions)
-        if !found.imageURLs.isEmpty {
-            if let data = await importer.fetchImage(found.imageURLs) {
-                form.pendingImage = try? req.application.images.saveTemporary(data, texts: texts)
-            }
-            if form.pendingImage == nil { notices.append(texts.noteImageMissing) }
-        }
-        let duplicate = try await importer.existing(sourceURL: found.input.sourceURL, title: found.input.title)
-        req.logger.info("URL import by \(req.actorName): \(host) → \"\(found.input.title.logSafe)\"\(duplicate != nil ? " (already exists)" : "")")
+        form.title = input.title
+        form.description = input.description
+        form.servings = input.servings
+        form.prepMinutes = input.prepMinutes.map(String.init)
+        form.cookMinutes = input.cookMinutes.map(String.init)
+        form.totalMinutes = input.totalMinutes.map(String.init)
+        form.sourceURL = input.sourceURL
+        form.ingredients = RecipeText.text(ingredients: input.ingredients)
+        form.instructions = RecipeText.text(instructions: input.instructions)
+        form.pendingImage = proposal.pendingImage
         let formPage = RecipeFormPage(nav: try await req.nav(.newRecipe), values: form, recipe: nil, errors: [], texts: texts,
-                                      tab: .url, notices: notices, duplicate: duplicate)
+                                      tab: .url, notices: notices, duplicate: proposal.duplicate)
         return try await HTMLResponse(formPage).encodeResponse(for: req)
     }
 }
