@@ -32,7 +32,7 @@ extension Texts {
         titleTooLong: "The title can have at most 200 characters.",
         descriptionTooLong: "The description can have at most 5,000 characters.",
         servingsTooLong: "The servings can have at most 100 characters.",
-        sourceInvalid: "The source must be an http or https address of at most 2,000 characters.",
+        sourceInvalid: "The source must be an http or https address or a text of at most 2,000 characters.",
         minutesInvalid: "Times must be between 0 and 10,080 minutes.",
         tooManyItems: "At most 500 ingredients or steps.",
         itemTooLong: "An ingredient or step can have at most 1,000 characters.",
@@ -155,7 +155,7 @@ extension Texts {
         summaryCreated: "Created",
         summarySkipped: "Skipped, already there",
         summaryFailed: "Failed",
-        summaryNotes: "Not taken over",
+        summaryNotes: "Created, but not everything was taken over",
         summaryNothing: "No recipes created.",
         noteCommentWithoutAccount: "Comment without a matching account:",
         fileMissing: "Please choose a file.",
@@ -163,9 +163,10 @@ extension Texts {
         fileTooLarge: "The file is too large.",
         fileUnreadable: "The file could not be read.",
         importNoTitle: "Recipe without a title.",
-        noteSourceDropped: "Source is not a web address and was left out:",
+        noteSourceDropped: "Source left out (not an allowed address):",
         importBusy: "Importing …",
         importBusyHint: "The import is running. Large exports with many images can take a few minutes – please keep this page open.",
-        loadBusy: "Loading recipe …"
+        loadBusy: "Loading recipe …",
+        sourcePlaceholder: "https://… or e.g. Grandma's cookbook"
     )
 }

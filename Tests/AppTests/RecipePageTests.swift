@@ -62,6 +62,21 @@ struct RecipePageTests {
         }
     }
 
+    @Test func freeTextSourceIsShownWithoutLink() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            let headers = try await login(app, fake)
+            let user = try #require(try await User.query(on: app.db).first())
+            let recipe = try await RecipeService(db: app.db, texts: .de)
+                .create(RecipeInput(title: "Brot", sourceURL: "Omas Kochbuch S. 42"), by: user, imageFile: nil)
+            let page = try await browserGet(app, "/recipes/\(try recipe.requireID())", headers: headers)
+            #expect(page.body.contains("Omas Kochbuch S. 42"))
+            #expect(!page.body.contains(#"href="Omas"#))
+            let form = try await browserGet(app, "/recipes/\(try recipe.requireID())/edit", headers: headers)
+            #expect(form.body.contains(#"type="text" name="sourceURL" value="Omas Kochbuch S. 42""#))
+        }
+    }
+
     @Test func sourceLinkIsSafe() async throws {
         let fake = FakeOIDCProvider()
         try await withTestApp(oidc: fake) { app in

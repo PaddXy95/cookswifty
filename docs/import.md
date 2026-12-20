@@ -37,7 +37,8 @@ the archive claims): at most 5 MB per recipe JSON, 10 MB per image and 1 GB in a
 A damaged or oversized entry only fails its own recipe (or image); the rest is imported.
 
 After the import a summary lists what was **angelegt** (created, with links), **übersprungen** (skipped because it
-already exists), **fehlerhaft** (failed, with the reason) and **nicht übernommen** (parts that could not be taken over).
+already exists), **fehlerhaft** (failed, with the reason) and **angelegt, aber nicht alles übernommen** (created recipes
+with a part left out, e.g. a comment without a matching account).
 Importing the same file again creates nothing twice.
 
 ### What is taken over from Mealie
@@ -48,7 +49,7 @@ Importing the same file again creates nothing twice.
 | ingredients | one line each (`display`, else the original text, else quantity, unit, food and note); ingredient titles become headings |
 | instructions | one step each; step titles become headings |
 | servings / yield, times | servings and prepare, cook and total minutes |
-| original URL | source address (used to find duplicates); free text that is not a web address is left out and listed |
+| original URL | source: a web address is linked and used to find duplicates; plain text (e.g. „Recipe Keeper“) is kept as text |
 | image | the recipe image |
 | rating (average) | **your own** stars, rounded to whole stars |
 | comments | comments of the account with the same user name (case-insensitive), with Mealie's date |

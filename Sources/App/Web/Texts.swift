@@ -204,6 +204,8 @@ struct Texts: Sendable {
     let importBusyHint: String
     let loadBusy: String
 
+    let sourcePlaceholder: String
+
     /// The texts of a language.
     /// - Parameter language: The language.
     /// - Returns: `de` or `en`.

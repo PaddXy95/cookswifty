@@ -67,13 +67,14 @@ struct ImportService {
         return summary
     }
 
-    /// The recipe an import would duplicate: same source address, or without one the same title (any case).
+    /// The recipe an import would duplicate: same source web address, or without one (also for a plain-text source such as
+    /// „Recipe Keeper“) the same title (any case).
     /// - Parameters:
     ///   - sourceURL: The source address, if any.
     ///   - title: The title.
     /// - Returns: The existing recipe, or nil.
     func existing(sourceURL: String?, title: String) async throws -> Recipe? {
-        if let sourceURL, !sourceURL.isEmpty {
+        if let sourceURL, RecipeService.webAddress(sourceURL) != nil {
             return try await Recipe.query(on: db).filter(\.$sourceURL == sourceURL).first()
         }
         let key = title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -158,8 +159,8 @@ struct ImportService {
 }
 
 extension ImportService {
-    /// Validates an imported recipe; a source that is not an http(s) address is left out with a note instead of failing
-    /// the recipe.
+    /// Validates an imported recipe; a source that is not allowed (e.g. `javascript:`) is left out with a note instead of
+    /// failing the recipe.
     /// - Parameters:
     ///   - input: The input; its source is cleared when dropped.
     ///   - notes: Gets `sourceDropped` when the source is left out.

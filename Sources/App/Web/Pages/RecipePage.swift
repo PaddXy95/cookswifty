@@ -117,7 +117,11 @@ struct RecipePage: HTML {
         if let source = recipe.sourceURL {
             p(.class("recipe-source")) {
                 "\(texts.source): "
-                a(.href(source), .target(.blank), .rel("noopener noreferrer")) { URL(string: source)?.host ?? source }
+                if let url = RecipeService.webAddress(source) {
+                    a(.href(source), .target(.blank), .rel("noopener noreferrer")) { url.host ?? source }
+                } else {
+                    source
+                }
             }
         }
     }

@@ -99,13 +99,35 @@ struct ImportServiceTests {
         }
     }
 
-    @Test func unusableSourceIsDroppedWithNote() async throws {
+    @Test func freeTextSourceIsKept() async throws {
         try await withTestApp { app in
             let importer = try await createUser(app)
             let data = try mealie("Alpha", slug: "a") { $0["orgURL"] = "Omas Kochbuch S. 42" }
             let summary = try await service(app).importFile(data, filename: "a.json", by: importer)
             #expect(summary.created.map(\.title) == ["Alpha"])
-            #expect(summary.notes.contains(ImportSummary.Note(title: "Alpha", note: .sourceDropped("Omas Kochbuch S. 42"))))
+            #expect(!summary.notes.contains { if case .sourceDropped = $0.note { true } else { false } })
+            #expect(try await Recipe.query(on: app.db).first()?.sourceURL == "Omas Kochbuch S. 42")
+        }
+    }
+
+    @Test func freeTextSourceDoesNotMakeDuplicates() async throws {
+        try await withTestApp { app in
+            let importer = try await createUser(app)
+            let zip = try makeZip([("recipes/a/a.json", try mealie("Alpha", slug: "a") { $0["orgURL"] = "Recipe Keeper" }),
+                                   ("recipes/b/b.json", try mealie("Beta", slug: "b") { $0["orgURL"] = "Recipe Keeper" })])
+            let summary = try await service(app).importFile(zip, filename: "x.zip", by: importer)
+            #expect(summary.created.map(\.title).sorted() == ["Alpha", "Beta"])
+            #expect(summary.skipped.isEmpty)
+        }
+    }
+
+    @Test func scriptSourceIsDroppedWithNote() async throws {
+        try await withTestApp { app in
+            let importer = try await createUser(app)
+            let data = try mealie("Alpha", slug: "a") { $0["orgURL"] = "javascript:alert(1)" }
+            let summary = try await service(app).importFile(data, filename: "a.json", by: importer)
+            #expect(summary.created.map(\.title) == ["Alpha"])
+            #expect(summary.notes.contains(ImportSummary.Note(title: "Alpha", note: .sourceDropped("javascript:alert(1)"))))
             #expect(try await Recipe.query(on: app.db).first()?.sourceURL == nil)
         }
     }

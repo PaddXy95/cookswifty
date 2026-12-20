@@ -32,7 +32,7 @@ extension Texts {
         titleTooLong: "Der Titel darf höchstens 200 Zeichen haben.",
         descriptionTooLong: "Die Beschreibung darf höchstens 5.000 Zeichen haben.",
         servingsTooLong: "Die Portionsangabe darf höchstens 100 Zeichen haben.",
-        sourceInvalid: "Die Quelle muss eine http- oder https-Adresse mit höchstens 2.000 Zeichen sein.",
+        sourceInvalid: "Die Quelle muss eine http- oder https-Adresse oder ein Text mit höchstens 2.000 Zeichen sein.",
         minutesInvalid: "Zeiten müssen zwischen 0 und 10.080 Minuten liegen.",
         tooManyItems: "Höchstens 500 Zutaten bzw. Schritte.",
         itemTooLong: "Eine Zutat oder ein Schritt darf höchstens 1.000 Zeichen haben.",
@@ -155,7 +155,7 @@ extension Texts {
         summaryCreated: "Angelegt",
         summarySkipped: "Übersprungen, gibt es schon",
         summaryFailed: "Fehlerhaft",
-        summaryNotes: "Nicht übernommen",
+        summaryNotes: "Angelegt, aber nicht alles übernommen",
         summaryNothing: "Keine Rezepte angelegt.",
         noteCommentWithoutAccount: "Kommentar ohne passenden Account:",
         fileMissing: "Bitte eine Datei wählen.",
@@ -163,9 +163,10 @@ extension Texts {
         fileTooLarge: "Die Datei ist zu groß.",
         fileUnreadable: "Die Datei konnte nicht gelesen werden.",
         importNoTitle: "Rezept ohne Titel.",
-        noteSourceDropped: "Quelle ist keine Web-Adresse und wurde weggelassen:",
+        noteSourceDropped: "Quelle weggelassen (keine erlaubte Adresse):",
         importBusy: "Wird importiert …",
         importBusyHint: "Der Import läuft. Bei großen Exporten mit vielen Bildern kann das einige Minuten dauern – bitte die Seite offen lassen.",
-        loadBusy: "Rezept wird geladen …"
+        loadBusy: "Rezept wird geladen …",
+        sourcePlaceholder: "https://… oder z. B. Omas Kochbuch"
     )
 }

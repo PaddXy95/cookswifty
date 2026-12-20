@@ -154,6 +154,23 @@ struct RecipeService {
         return all.filter { $0.searchText.contains(term) }
     }
 
+    /// The source as a web address: http(s) with a host, else nil (the source is plain text such as „Omas Kochbuch“).
+    /// - Parameter source: The stored source.
+    /// - Returns: The address to link to, or nil.
+    static func webAddress(_ source: String?) -> URL? {
+        guard let source, let url = URL(string: source), let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme),
+              url.host?.isEmpty == false else { return nil }
+        return url
+    }
+
+    /// A source is a web address (http or https) or plain text; anything that looks like another kind of address
+    /// (`ftp://…`, `javascript:…`, `data:…`) is refused.
+    static func isAllowedSource(_ source: String) -> Bool {
+        if source.range(of: #"^[A-Za-z][A-Za-z0-9+.-]*://"#, options: .regularExpression) != nil { return webAddress(source) != nil }
+        let lower = source.lowercased()
+        return !["javascript:", "data:", "vbscript:", "file:"].contains { lower.hasPrefix($0) }
+    }
+
     /// Trims the input, turns empty strings into nil, drops empty items and enforces the limits.
     /// - Parameters:
     ///   - input: The raw input.
@@ -186,8 +203,7 @@ struct RecipeService {
         output.cookMinutes = input.cookMinutes
         output.totalMinutes = input.totalMinutes
         if let source = clean(input.sourceURL) {
-            guard source.count <= maxSource, let url = URL(string: source), let scheme = url.scheme?.lowercased(),
-                  ["http", "https"].contains(scheme), url.host?.isEmpty == false else { throw fail(texts.sourceInvalid) }
+            guard source.count <= maxSource, Self.isAllowedSource(source) else { throw fail(texts.sourceInvalid) }
             output.sourceURL = source
         }
         output.ingredients = try items(input.ingredients)

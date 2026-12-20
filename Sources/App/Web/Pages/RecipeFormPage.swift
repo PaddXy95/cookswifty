@@ -142,7 +142,8 @@ struct RecipeFormPage: HTML {
                             textarea(.name("description"), .custom(name: "rows", value: "3"), .style("min-height: 5rem")) { values.description ?? "" }
                         }
                         field(texts.sourceLabel) {
-                            input(.type(.url), .name("sourceURL"), .value(values.sourceURL ?? ""), .placeholder("https://"))
+                            input(.type(.text), .name("sourceURL"), .value(values.sourceURL ?? ""), .placeholder(texts.sourcePlaceholder),
+                                  .custom(name: "maxlength", value: "2000"))
                         }
                     }
                     field(texts.ingredients, hint: texts.headingHint, extraClass: "tall") {
