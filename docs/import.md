@@ -1,0 +1,60 @@
+# Importing recipes
+
+**Neues Rezept** (new recipe) has three tabs: **Von Hand** (by hand), **Von URL** (from a web address) and **Datei**
+(file). Imported recipes belong to the shared collection like every other recipe.
+
+## From a web address
+
+Paste the address of a recipe page and press **Rezept laden** (load recipe). CookSwifty reads the recipe data the page
+embeds for search engines (schema.org `Recipe` in JSON-LD; most recipe sites, e.g. Chefkoch, have it) and fills the
+recipe form: title, description, servings, times, ingredients, steps (section names become headings), source address
+and the image. **Nothing is saved until you press Speichern** (save), so check and adjust the form first.
+
+- An address without `http://` or `https://` is tried with `https://`.
+- If a recipe with the same source address (or, without one, the same title) exists, a hint with a link is shown;
+  you can still save a second copy.
+- The image is kept for an hour while you edit the form. If it cannot be loaded, the form says so.
+- Pages without recipe data are rejected with a message; there is no guessing from the page text.
+
+For safety CookSwifty only loads `http`/`https` addresses, never addresses in your local network (also not after a
+redirect), follows at most 5 redirects, waits at most 10 seconds and loads at most 5 MB of HTML and 10 MB per image.
+
+## From a file
+
+Upload one file of up to 200 MB:
+
+| File | Where it comes from |
+|------|---------------------|
+| Mealie ZIP of one recipe | Mealie recipe page → **⋮** → **Download** |
+| Mealie ZIP of all recipes | Mealie **Data Management → Recipes → Export all** (bulk export) |
+| Mealie JSON | the JSON inside those ZIPs, or Mealie's JSON editor |
+| schema.org JSON | a `Recipe` object, a list of them or a `@graph` |
+
+ZIP files are read in memory; only the recipe JSON files and their `images/original.webp` are used. Paths that point
+outside the archive are ignored, and an archive that unpacks to more than 1 GB is rejected.
+
+After the import a summary lists what was **angelegt** (created, with links), **übersprungen** (skipped because it
+already exists), **fehlerhaft** (failed, with the reason) and **nicht übernommen** (parts that could not be taken over).
+Importing the same file again creates nothing twice.
+
+### What is taken over from Mealie
+
+| Mealie | CookSwifty |
+|--------|------------|
+| name, description, notes | title; description with the notes appended |
+| ingredients | one line each (`display`, else the original text, else quantity, unit, food and note); ingredient titles become headings |
+| instructions | one step each; step titles become headings |
+| servings / yield, times | servings and prepare, cook and total minutes |
+| original URL | source address (used to find duplicates) |
+| image | the recipe image |
+| rating (average) | **your own** stars, rounded to whole stars |
+| comments | comments of the account with the same user name (case-insensitive), with Mealie's date |
+| date added | the recipe's creation date |
+
+Not taken over: categories, tags, tools, nutrition, assets, households and shopping lists. Comments whose author has no
+CookSwifty account with the same user name (`preferred_username` from your OIDC provider) are listed in the summary.
+
+## Reverse proxy
+
+Uploads go through your reverse proxy, which must allow request bodies of 200 MB (see
+[Installation](installation.md#reverse-proxy)); otherwise large Mealie exports fail before they reach CookSwifty.
