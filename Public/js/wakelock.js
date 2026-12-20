@@ -6,11 +6,13 @@
   var key = "cookswifty.wakeLock";
   var lock = null;
 
-  function request() {
+  // A refused request unchecks the switch; when the user just turned it on, the choice is not kept either.
+  function request(fromUser) {
     navigator.wakeLock.request("screen").then(function (sentinel) {
       lock = sentinel;
     }).catch(function () {
       box.checked = false;
+      if (fromUser) localStorage.removeItem(key);
     });
   }
 
@@ -20,14 +22,14 @@
 
   toggle.hidden = false;
   box.checked = localStorage.getItem(key) === "on";
-  if (box.checked) request();
+  if (box.checked) request(false);
 
   box.addEventListener("change", function () {
-    if (box.checked) { localStorage.setItem(key, "on"); request(); }
+    if (box.checked) { localStorage.setItem(key, "on"); request(true); }
     else { localStorage.removeItem(key); release(); }
   });
 
   document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "visible" && box.checked) request();
+    if (document.visibilityState === "visible" && box.checked) request(false);
   });
 })();

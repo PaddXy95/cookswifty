@@ -206,4 +206,19 @@ struct RecipePageTests {
             #expect(try await browserGet(app, path, headers: headers).body.contains("/random?not=\(try first.requireID())"))
         }
     }
+
+    @Test func deleteIsNotInTheStickyBar() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            let headers = try await login(app, fake)
+            let user = try #require(try await User.query(on: app.db).first())
+            let recipe = try await seedRecipe(app, title: "Brot", by: user)
+            try await seedRecipe(app, title: "Dal", by: user)
+            let body = try await browserGet(app, "/recipes/\(try recipe.requireID())", headers: headers).body
+            let bar = try #require(body.range(of: #"<div class="recipe-bar">"#))
+            let barEnd = try #require(body[bar.upperBound...].range(of: "</div>"))
+            #expect(!body[bar.upperBound..<barEnd.lowerBound].contains("/delete"))
+            #expect(body.contains(#"<span class="wide-label">"#))
+        }
+    }
 }

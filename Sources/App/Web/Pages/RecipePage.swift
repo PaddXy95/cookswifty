@@ -61,6 +61,13 @@ struct RecipePage: HTML {
                 actionBar
             }
             ratings
+            if canDelete {
+                form(.class("danger-zone"), .method(.post), .action("/recipes/\(id)/delete"),
+                     .custom(name: "hx-post", value: "/recipes/\(id)/delete"),
+                     .custom(name: "hx-confirm", value: texts.confirmDelete(recipe.title))) {
+                    button(.type(.submit), .class("danger")) { texts.delete }
+                }
+            }
             script(.src(AssetVersion.path("/js/wakelock.js")), .custom(name: "defer", value: "")) {}
         }
     }
@@ -104,13 +111,9 @@ struct RecipePage: HTML {
             }
             a(.class("button"), .href("/recipes/\(id)/edit")) { texts.edit }
             if hasOthers {
-                a(.class("button"), .href("/random?not=\(id)")) { "🎲 \(texts.anotherOne)" }
-            }
-            if canDelete {
-                form(.method(.post), .action("/recipes/\(id)/delete"),
-                     .custom(name: "hx-post", value: "/recipes/\(id)/delete"),
-                     .custom(name: "hx-confirm", value: texts.confirmDelete(recipe.title))) {
-                    button(.type(.submit), .class("danger")) { texts.delete }
+                a(.class("button"), .href("/random?not=\(id)"), .custom(name: "aria-label", value: texts.anotherOne)) {
+                    "🎲"
+                    span(.class("wide-label")) { texts.anotherOne }
                 }
             }
         }

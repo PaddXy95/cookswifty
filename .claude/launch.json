@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "cookswifty",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": ["-c", "mkdir -p .dev && DATABASE_PATH=.dev/dev.sqlite DATA_DIR=.dev PUBLIC_URL=http://localhost:8090 PORT=8090 OIDC_ISSUER=https://id.example.test OIDC_CLIENT_ID=dev OIDC_CLIENT_SECRET=dev DEV_LOGIN_SUBJECT=dev APP_LANGUAGE=${APP_LANGUAGE:-de} swift run App serve --env development"],
+      "port": 8090
+    }
+  ]
+}
