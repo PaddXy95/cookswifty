@@ -38,7 +38,8 @@ struct RecipeCard: HTML {
         a(.class("card"), .href("/recipes/\(recipe.id.uuidString)")) {
             div(.class("card-media")) {
                 if let image = recipe.imageFile {
-                    img(.class("card-image"), .src("/images/\(image)"), .alt(""), .custom(name: "loading", value: "lazy"))
+                    img(.class("card-image"), .src("/images/\(image)"), .alt(""), .custom(name: "loading", value: "lazy"),
+                        .custom(name: "decoding", value: "async"))
                 } else {
                     div(.class("card-placeholder")) { Icon(name: .bowl, size: 40) }
                 }

@@ -49,7 +49,7 @@ struct RecipePage: HTML {
             if let image = recipe.imageFile {
                 a(.class("recipe-hero"), .href("/images/\(image)"), .data("lightbox", value: ""),
                   .custom(name: "aria-label", value: texts.openImage)) {
-                    img(.class("recipe-image"), .src("/images/\(image)"), .alt(""))
+                    img(.class("recipe-image"), .src("/images/\(image)"), .alt(""), .custom(name: "decoding", value: "async"))
                 }
             }
             article(.class("recipe-sheet recipe")) {
@@ -101,7 +101,7 @@ struct RecipePage: HTML {
             if let image = recipe.imageFile {
                 dialog(.id("lightbox"), .class("lightbox"), .custom(name: "aria-label", value: recipe.title)) {
                     button(.type(.button), .class("lightbox-close"), .custom(name: "aria-label", value: texts.closeImage)) { "×" }
-                    img(.src("/images/\(image)"), .alt(recipe.title))
+                    img(.src("/images/\(image)"), .alt(recipe.title), .custom(name: "loading", value: "lazy"))
                 }
                 script(.src(AssetVersion.path("/js/lightbox.js")), .custom(name: "defer", value: "")) {}
             }

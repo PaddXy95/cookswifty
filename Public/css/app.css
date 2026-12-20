@@ -320,3 +320,18 @@ a.recipe-hero { display: block; cursor: zoom-in; }
 .lightbox::backdrop { background: rgba(0, 0, 0, .9); }
 .lightbox img { width: 100%; height: 100%; object-fit: contain; cursor: zoom-out; }
 .lightbox-close { position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 44px; height: 44px; min-width: 0; padding: 0; border-radius: 50%; background: rgba(0, 0, 0, .55); color: #fff; font-size: 1.6rem; line-height: 1; }
+
+/* Loading bar: htmx requests (hx-indicator) and page changes (loader.js); shown only when a request takes a moment */
+.page-loader { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 1000; pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent) no-repeat; background-size: 40% 100%;
+  transition: opacity 150ms ease; }
+.page-loader.htmx-request, .page-loader.loading { opacity: 1; transition-delay: 200ms; animation: page-loader-slide 1s linear infinite; }
+@keyframes page-loader-slide { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+@media (prefers-reduced-motion: reduce) { .page-loader.htmx-request, .page-loader.loading { background: var(--accent); } }
+
+/* Images load after the page: a moving shimmer stands in until the picture is there */
+.card-media:has(.card-image), .recipe-hero { background: linear-gradient(100deg, var(--surface-2) 30%, var(--surface) 50%, var(--surface-2) 70%) 0 0 / 300% 100%;
+  animation: image-shimmer 1.4s ease-in-out infinite; }
+.card-media.loaded, .recipe-hero.loaded { animation: none; background: none; }
+.card-image, .recipe-image { display: block; }
+@keyframes image-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
