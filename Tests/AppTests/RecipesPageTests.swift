@@ -19,12 +19,12 @@ struct RecipesPageTests {
         try await withTestApp(oidc: fake) { app in
             let (headers, user) = try await signedIn(app, fake)
             let recipe = try await seedRecipe(app, title: "Apfelkuchen", by: user)
-            try await RatingService(db: app.db, texts: .de).set(recipeID: recipe.requireID(), user: user, stars: 4, comment: nil)
+            try await RatingService(db: app.db, texts: .de).set(recipeID: recipe.requireID(), user: user, stars: 4)
             let page = try await browserGet(app, "/", headers: headers)
             #expect(page.status == .ok)
             #expect(page.body.contains("Apfelkuchen"))
             #expect(page.body.contains("/recipes/\(try recipe.requireID())"))
-            #expect(page.body.contains("4,0"))
+            #expect(page.body.contains("★ 4"))
             #expect(page.body.contains(#"id="recipe-grid""#))
         }
     }

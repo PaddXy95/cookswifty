@@ -25,8 +25,8 @@ struct RecipeSummary: Sendable, Equatable {
     let id: UUID
     let title: String
     let imageFile: String?
-    let averageStars: Double?
-    let ratingCount: Int
+    /// The viewer's own stars; every person sees only their own rating.
+    let myStars: Int?
     let createdAt: Date
     /// Total time, or preparation plus cooking when no total is given.
     var minutes: Int? = nil
@@ -101,32 +101,29 @@ struct RecipeService {
         return image
     }
 
-    /// The recipes matching a search, sorted.
+    /// The recipes matching a search, sorted, with the viewer's own stars.
     /// - Parameters:
     ///   - query: Text searched in title and ingredients, case-insensitively (umlauts too); empty or nil for all.
-    ///   - sort: The order.
+    ///   - sort: The order; `rating` sorts by the viewer's own stars.
+    ///   - userID: The viewer.
     /// - Returns: The summaries.
     /// - Throws: Database errors.
-    func list(query: String?, sort: RecipeSort) async throws -> [RecipeSummary] {
+    func list(query: String?, sort: RecipeSort, for userID: UUID) async throws -> [RecipeSummary] {
         let recipes = try await matching(query)
-        var stats: [UUID: (sum: Int, count: Int)] = [:]
-        for rating in try await RecipeRating.query(on: db).filter(\.$stars != nil).all() {
-            guard let stars = rating.stars else { continue }
-            stats[rating.$recipe.id, default: (0, 0)].sum += stars
-            stats[rating.$recipe.id, default: (0, 0)].count += 1
+        var mine: [UUID: Int] = [:]
+        for rating in try await RecipeRating.query(on: db).filter(\.$user.$id == userID).filter(\.$stars != nil).all() {
+            mine[rating.$recipe.id] = rating.stars
         }
         let summaries = recipes.compactMap { recipe -> (RecipeSummary, String)? in
             guard let id = recipe.id else { return nil }
-            let stat = stats[id]
-            return (RecipeSummary(id: id, title: recipe.title, imageFile: recipe.imageFile,
-                                  averageStars: stat.map { Double($0.sum) / Double($0.count) }, ratingCount: stat?.count ?? 0,
+            return (RecipeSummary(id: id, title: recipe.title, imageFile: recipe.imageFile, myStars: mine[id],
                                   createdAt: recipe.createdAt, minutes: recipe.displayMinutes, servings: recipe.servings), recipe.titleKey)
         }
         let sorted: [(RecipeSummary, String)] = switch sort {
         case .newest: summaries.sorted { $0.0.createdAt > $1.0.createdAt }
         case .title: summaries.sorted { $0.1.localizedStandardCompare($1.1) == .orderedAscending }
         case .rating: summaries.sorted { lhs, rhs in
-            switch (lhs.0.averageStars, rhs.0.averageStars) {
+            switch (lhs.0.myStars, rhs.0.myStars) {
             case let (l?, r?) where l != r: return l > r
             case (.some, nil): return true
             case (nil, .some): return false
@@ -199,37 +196,23 @@ struct RecipeService {
     }
 }
 
-/// A rating as the recipe page shows it.
-struct RatingView: Sendable, Equatable {
-    let userID: UUID
-    let displayName: String
-    let stars: Int?
-    let comment: String?
-    let updatedAt: Date?
-}
-
-/// Per-person stars and comments.
+/// A person's own stars (1–5) per recipe; nobody sees anyone else's.
 struct RatingService {
     let db: any Database
     let texts: Texts
 
-    static let maxComment = 5_000
-
-    /// Sets a person's rating; both empty deletes it.
+    /// Sets the person's stars; nil removes the rating.
     /// - Parameters:
     ///   - recipeID: The recipe.
     ///   - user: The person.
     ///   - stars: 1–5 or nil.
-    ///   - comment: The comment (trimmed; empty is nil).
-    /// - Throws: 422 for invalid stars or a too long comment, 404 for an unknown recipe.
-    func set(recipeID: UUID, user: User, stars: Int?, comment: String?) async throws {
+    /// - Throws: 422 for other values, 404 for an unknown recipe.
+    func set(recipeID: UUID, user: User, stars: Int?) async throws {
         if let stars, !(1...5).contains(stars) { throw Abort(.unprocessableEntity, reason: texts.starsInvalid) }
-        let comment = comment?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
-        if let comment, comment.count > Self.maxComment { throw Abort(.unprocessableEntity, reason: texts.commentTooLong) }
         guard try await Recipe.find(recipeID, on: db) != nil else { throw Abort(.notFound) }
         let userID = try user.requireID()
         let existing = try await RecipeRating.query(on: db).filter(\.$recipe.$id == recipeID).filter(\.$user.$id == userID).first()
-        if stars == nil && comment == nil {
+        guard let stars else {
             try await existing?.delete(on: db)
             return
         }
@@ -237,19 +220,17 @@ struct RatingService {
         rating.$recipe.id = recipeID
         rating.$user.id = userID
         rating.stars = stars
-        rating.comment = comment
         try await rating.save(on: db)
     }
 
-    /// All ratings of a recipe, newest first.
-    /// - Parameter recipeID: The recipe.
-    /// - Returns: The ratings with the people's names.
+    /// The person's stars for a recipe.
+    /// - Parameters:
+    ///   - recipeID: The recipe.
+    ///   - userID: The person.
+    /// - Returns: 1–5, or nil when not rated.
     /// - Throws: Database errors.
-    func ratings(for recipeID: UUID) async throws -> [RatingView] {
-        try await RecipeRating.query(on: db).filter(\.$recipe.$id == recipeID).with(\.$user).all()
-            .map { RatingView(userID: $0.$user.id, displayName: $0.user.displayName, stars: $0.stars, comment: $0.comment,
-                              updatedAt: $0.updatedAt) }
-            .sorted { ($0.updatedAt ?? .distantPast) > ($1.updatedAt ?? .distantPast) }
+    func stars(recipeID: UUID, userID: UUID) async throws -> Int? {
+        try await RecipeRating.query(on: db).filter(\.$recipe.$id == recipeID).filter(\.$user.$id == userID).first()?.stars
     }
 }
 

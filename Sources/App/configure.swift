@@ -24,6 +24,7 @@ func configure(_ app: Application, config: AppConfig, oidcProvider: (any OIDCPro
                                                         logger: app.logger)
 
     app.middleware = Middlewares()
+    app.middleware.use(RouteLoggingMiddleware(logLevel: .debug))
     app.middleware.use(FrameDenyMiddleware())
     app.middleware.use(HTMLErrorMiddleware())
     app.middleware.use(FileMiddleware(publicDirectory: app.directory.publicDirectory))
@@ -50,6 +51,7 @@ func configure(_ app: Application, config: AppConfig, oidcProvider: (any OIDCPro
     app.migrations.add(CreateUser())
     app.migrations.add(CreateWebSession())
     app.migrations.add(CreateRecipes())
+    app.migrations.add(CreateRecipeComments())
 
     app.asyncCommands.use(CheckConfigCommand(), as: "check-config")
     _ = app.oidcUsedStates
@@ -59,6 +61,10 @@ func configure(_ app: Application, config: AppConfig, oidcProvider: (any OIDCPro
     try await app.autoMigrate()
 
     if app.environment != .testing && servesHTTP(arguments: CommandLine.arguments) {
+        app.logger.info("CookSwifty \(AppVersion.current.label) starting at \(config.publicURL.absoluteString) (language \(config.language.rawValue), sign-in \(config.oidc.displayName) at \(config.oidc.issuer), data in \(config.dataDirectory))")
+        if !config.adminSubjects.isEmpty {
+            app.logger.info("ADMIN_SUBJECTS: \(config.adminSubjects.count) subject(s) are always admins")
+        }
         startSessionCleanup(app)
     }
 }

@@ -1,60 +1,88 @@
 import Elementary
 import Foundation
 
-/// The ratings block of a recipe (`#ratings`): the own stars and comment as a form, below everyone else's.
-struct RatingsBlock: HTML {
+/// The viewer's own stars (`#my-rating`): five big stars that save on tap, a way to remove the rating and a short
+/// „saved“ note after each change.
+struct MyRatingBlock: HTML {
     let recipeID: UUID
-    let mine: RatingView?
-    let others: [RatingView]
+    let stars: Int?
+    let saved: Bool
     let texts: Texts
 
+    private var path: String { "/recipes/\(recipeID.uuidString)/rating" }
+
     var body: some HTML {
-        section(.id("ratings"), .class("ratings")) {
-            h2 { texts.ratingsTitle }
-            form(.method(.post), .action("/recipes/\(recipeID.uuidString)/rating"),
-                 .custom(name: "hx-post", value: "/recipes/\(recipeID.uuidString)/rating"),
-                 .custom(name: "hx-target", value: "#ratings"), .custom(name: "hx-swap", value: "outerHTML")) {
-                fieldset(.class("star-input")) {
-                    legend { "\(texts.yourRating) – \(texts.starsLegend)" }
-                    label {
-                        input(.type(.radio), .name("stars"), .value(""))
-                            .attributes(.checked, when: mine?.stars == nil)
-                        texts.noStars
-                    }
-                    for value in 1...5 {
-                        label(.custom(name: "aria-label", value: texts.starCount(value))) {
-                            input(.type(.radio), .name("stars"), .value(String(value)))
-                                .attributes(.checked, when: mine?.stars == value)
-                            String(repeating: "★", count: value)
-                        }
+        form(.id("my-rating"), .class("my-rating"), .method(.post), .action(path),
+             .custom(name: "hx-post", value: path), .custom(name: "hx-trigger", value: "change, submit"),
+             .custom(name: "hx-target", value: "#my-rating"), .custom(name: "hx-swap", value: "outerHTML")) {
+            fieldset(.class("star-picker")) {
+                legend { texts.yourRating }
+                div(.class("star-row")) {
+                    for value in stride(from: 5, through: 1, by: -1) {
+                        input(.type(.radio), .name("stars"), .value(String(value)), .id("star-\(value)"))
+                            .attributes(.checked, when: stars == value)
+                        label(.for("star-\(value)"), .custom(name: "aria-label", value: texts.starCount(value))) { "★" }
                     }
                 }
-                label {
-                    texts.comment
-                    textarea(.name("comment"), .custom(name: "rows", value: "3")) { mine?.comment ?? "" }
-                }
-                button(.type(.submit), .class("primary")) { texts.saveRating }
             }
-            if others.isEmpty {
-                p(.class("muted")) { texts.noOtherRatings }
+            div(.class("rating-status")) {
+                if stars != nil {
+                    button(.type(.submit), .name("clear"), .custom(name: "value", value: "1"), .class("link-button")) { texts.clearRating }
+                }
+                if saved {
+                    span(.class("saved"), .custom(name: "role", value: "status")) { "✓ \(texts.saved)" }
+                }
+                noscript { button(.type(.submit)) { texts.saveRating } }
+            }
+        }
+    }
+}
+
+/// The comments (`#comments`): a form to add one, then everyone's comments with name and date, newest first.
+struct CommentsBlock: HTML {
+    let recipeID: UUID
+    let comments: [CommentView]
+    let viewer: User
+    let saved: Bool
+    let texts: Texts
+
+    private var path: String { "/recipes/\(recipeID.uuidString)/comments" }
+
+    var body: some HTML {
+        section(.id("comments"), .class("comments")) {
+            h2 { texts.commentsTitle }
+            form(.class("comment-form"), .method(.post), .action(path), .custom(name: "hx-post", value: path),
+                 .custom(name: "hx-target", value: "#comments"), .custom(name: "hx-swap", value: "outerHTML")) {
+                label(.class("visually-hidden"), .for("comment-text")) { texts.addComment }
+                textarea(.name("text"), .id("comment-text"), .custom(name: "rows", value: "3"), .placeholder(texts.commentPlaceholder), .required) {}
+                div(.class("actions")) {
+                    button(.type(.submit), .class("primary")) { texts.addComment }
+                    if saved {
+                        span(.class("saved"), .custom(name: "role", value: "status")) { "✓ \(texts.saved)" }
+                    }
+                }
+            }
+            if comments.isEmpty {
+                p(.class("muted")) { texts.noComments }
             } else {
-                ul(.class("rating-list")) {
-                    for rating in others {
+                ul(.class("comment-list")) {
+                    for comment in comments {
                         li {
-                            strong { rating.displayName }
-                            " "
-                            if let stars = rating.stars {
-                                span(.class("stars"), .custom(name: "aria-label", value: texts.starCount(stars))) {
-                                    String(repeating: "★", count: stars)
+                            div(.class("comment-meta")) {
+                                strong { comment.displayName }
+                                time(.custom(name: "datetime", value: ISO8601DateFormatter().string(from: comment.createdAt))) {
+                                    texts.dateTime(comment.createdAt)
+                                }
+                                if viewer.isAdmin || comment.userID == viewer.id {
+                                    form(.class("comment-delete"), .method(.post), .action("\(path)/\(comment.id.uuidString)/delete"),
+                                         .custom(name: "hx-post", value: "\(path)/\(comment.id.uuidString)/delete"),
+                                         .custom(name: "hx-target", value: "#comments"), .custom(name: "hx-swap", value: "outerHTML"),
+                                         .custom(name: "hx-confirm", value: texts.confirmDeleteComment)) {
+                                        button(.type(.submit), .class("link-button")) { texts.deleteComment }
+                                    }
                                 }
                             }
-                            if let date = rating.updatedAt {
-                                " "
-                                span(.class("muted")) { texts.date(date) }
-                            }
-                            if let comment = rating.comment {
-                                p(.class("rating-comment")) { comment }
-                            }
+                            p(.class("comment-text")) { comment.text }
                         }
                     }
                 }

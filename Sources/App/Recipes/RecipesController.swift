@@ -13,6 +13,8 @@ struct RecipesController {
         routes.on(.POST, "recipes", ":id", body: .collect(maxSize: "12mb"), use: update)
         routes.get("recipes", ":id", use: show)
         routes.post("recipes", ":id", "rating", use: rate)
+        routes.post("recipes", ":id", "comments", use: addComment)
+        routes.post("recipes", ":id", "comments", ":commentID", "delete", use: deleteComment)
         routes.post("recipes", ":id", "delete", use: delete)
     }
 
@@ -22,53 +24,83 @@ struct RecipesController {
         return id
     }
 
-    func ratingsBlock(_ req: Request, recipeID: UUID) async throws -> RatingsBlock {
-        let userID = try req.currentUser.requireID()
-        let all = try await req.ratings.ratings(for: recipeID)
-        return RatingsBlock(recipeID: recipeID, mine: all.first { $0.userID == userID }, others: all.filter { $0.userID != userID },
-                            texts: req.texts)
+    func myRatingBlock(_ req: Request, recipeID: UUID, saved: Bool) async throws -> MyRatingBlock {
+        let stars = try await req.ratings.stars(recipeID: recipeID, userID: try req.currentUser.requireID())
+        return MyRatingBlock(recipeID: recipeID, stars: stars, saved: saved, texts: req.texts)
+    }
+
+    func commentsBlock(_ req: Request, recipeID: UUID, saved: Bool) async throws -> CommentsBlock {
+        CommentsBlock(recipeID: recipeID, comments: try await req.comments.list(recipeID: recipeID), viewer: try req.currentUser,
+                      saved: saved, texts: req.texts)
     }
 
     func show(req: Request) async throws -> Response {
         let id = try recipeID(req)
         let recipe = try await req.recipes.find(id)
         let user = try req.currentUser
-        let all = try await req.ratings.ratings(for: id)
-        let stars = all.compactMap(\.stars)
-        let page = RecipePage(nav: try await req.nav(.recipes), recipe: recipe, ratings: try await ratingsBlock(req, recipeID: id),
-                              averageStars: stars.isEmpty ? nil : Double(stars.reduce(0, +)) / Double(stars.count),
-                              ratingCount: stars.count,
-                              canDelete: user.isAdmin || recipe.$createdBy.id == user.id,
-                              hasOthers: try await Recipe.query(on: req.db).count() > 1, texts: req.texts)
+        let rating = try await myRatingBlock(req, recipeID: id, saved: false)
+        let page = RecipePage(nav: try await req.nav(.recipes), recipe: recipe, myRating: rating,
+                              comments: try await commentsBlock(req, recipeID: id, saved: false), myStars: rating.stars,
+                              justSaved: req.query[String.self, at: "saved"] == "1",
+                              canDelete: user.isAdmin || recipe.$createdBy.id == user.id, texts: req.texts)
         return try await HTMLResponse(page).encodeResponse(for: req)
     }
 
-    /// Form of the ratings block.
+    /// Form of the star picker; `clear` removes the rating.
     struct RatingForm: Content {
         var stars: String?
-        var comment: String?
+        var clear: String?
     }
 
     func rate(req: Request) async throws -> Response {
         let id = try recipeID(req)
         let form = try req.content.decode(RatingForm.self)
         var stars: Int?
-        if let raw = form.stars?.trimmingCharacters(in: .whitespaces), !raw.isEmpty {
+        if form.clear == nil, let raw = form.stars?.trimmingCharacters(in: .whitespaces), !raw.isEmpty {
             guard let value = Int(raw) else { throw Abort(.unprocessableEntity, reason: req.texts.starsInvalid) }
             stars = value
         }
-        try await req.ratings.set(recipeID: id, user: try req.currentUser, stars: stars, comment: form.comment)
+        try await req.ratings.set(recipeID: id, user: try req.currentUser, stars: stars)
+        req.logger.debug("Rating set: \(stars.map { "\($0) stars" } ?? "removed") by \(req.actorName)")
         if req.isHTMX {
-            return try await HTMLResponse(try await ratingsBlock(req, recipeID: id)).encodeResponse(for: req)
+            return try await HTMLResponse(try await myRatingBlock(req, recipeID: id, saved: true)).encodeResponse(for: req)
         }
-        return req.redirect(to: "/recipes/\(id.uuidString)#ratings", redirectType: .normal)
+        return req.redirect(to: "/recipes/\(id.uuidString)#my-rating", redirectType: .normal)
+    }
+
+    /// Form of a new comment.
+    struct CommentForm: Content {
+        var text: String?
+    }
+
+    func addComment(req: Request) async throws -> Response {
+        let id = try recipeID(req)
+        let form = try req.content.decode(CommentForm.self)
+        try await req.comments.add(recipeID: id, user: try req.currentUser, text: form.text ?? "", now: .now)
+        req.logger.debug("Comment added by \(req.actorName)")
+        if req.isHTMX {
+            return try await HTMLResponse(try await commentsBlock(req, recipeID: id, saved: true)).encodeResponse(for: req)
+        }
+        return req.redirect(to: "/recipes/\(id.uuidString)#comments", redirectType: .normal)
+    }
+
+    func deleteComment(req: Request) async throws -> Response {
+        let id = try recipeID(req)
+        guard let commentID = req.parameters.get("commentID").flatMap(UUID.init(uuidString:)) else { throw Abort(.notFound) }
+        try await req.comments.delete(commentID, by: try req.currentUser)
+        if req.isHTMX {
+            return try await HTMLResponse(try await commentsBlock(req, recipeID: id, saved: false)).encodeResponse(for: req)
+        }
+        return req.redirect(to: "/recipes/\(id.uuidString)#comments", redirectType: .normal)
     }
 
     func delete(req: Request) async throws -> Response {
         let id = try recipeID(req)
+        let title = try await req.recipes.find(id).title
         if let image = try await req.recipes.delete(id, by: try req.currentUser) {
             req.application.images.delete(image)
         }
+        req.logger.info("Recipe deleted: \"\(title)\" by \(req.actorName)")
         if req.isHTMX {
             return Response(status: .ok, headers: ["HX-Redirect": "/"])
         }
@@ -78,7 +110,7 @@ struct RecipesController {
     func list(req: Request) async throws -> Response {
         let query = req.query[String.self, at: "q"]?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
         let sort = req.query[String.self, at: "sort"].flatMap(RecipeSort.init(rawValue:)) ?? .newest
-        let recipes = try await req.recipes.list(query: query, sort: sort)
+        let recipes = try await req.recipes.list(query: query, sort: sort, for: try req.currentUser.requireID())
         let isEmpty = query == nil ? recipes.isEmpty : try await Recipe.query(on: req.db).count() == 0
         let grid = RecipeGrid(recipes: recipes, query: query, collectionIsEmpty: isEmpty, texts: req.texts)
         if req.isHTMX, req.headers.first(name: "HX-Target") == "recipe-grid" {
@@ -141,10 +173,12 @@ struct RecipesController {
                     try await saved.save(on: req.db)
                     if let oldImage { images.delete(oldImage) }
                 }
+                req.logger.info("Recipe updated: \"\(saved.title)\" by \(req.actorName)\(newImage != nil ? " (new image)" : "")")
             } else {
                 saved = try await req.recipes.create(input, by: try req.currentUser, imageFile: newImage)
+                req.logger.info("Recipe created: \"\(saved.title)\" by \(req.actorName)\(newImage != nil ? " with image" : "")")
             }
-            return req.redirect(to: "/recipes/\(try saved.requireID().uuidString)", redirectType: .normal)
+            return req.redirect(to: "/recipes/\(try saved.requireID().uuidString)?saved=1", redirectType: .normal)
         } catch let error as any AbortError where error.status == .unprocessableEntity || error.status == .payloadTooLarge {
             if let newImage { images.delete(newImage) }
             let page = RecipeFormPage(nav: try await req.nav(recipe == nil ? .newRecipe : .recipes), values: form, recipe: recipe,

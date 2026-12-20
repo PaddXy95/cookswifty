@@ -144,6 +144,23 @@ struct Texts: Sendable {
     let photo: String
     let changePhoto: String
 
+    let minutesUnit: String
+
+    // MARK: Own rating and comments
+    let myStars: @Sendable (Int) -> String
+    let clearRating: String
+    let commentsTitle: String
+    let addComment: String
+    let commentPlaceholder: String
+    let noComments: String
+    let deleteComment: String
+    let confirmDeleteComment: String
+    let commentRequired: String
+    let saved: String
+    let recipeSaved: String
+    let fewerServings: String
+    let moreServings: String
+
     /// The texts of a language.
     /// - Parameter language: The language.
     /// - Returns: `de` or `en`.
@@ -161,6 +178,13 @@ struct Texts: Sendable {
     /// - Returns: E.g. „4,3“ (de) or "4.3" (en).
     func number(_ value: Double, fractionDigits: Int) -> String {
         value.formatted(.number.precision(.fractionLength(fractionDigits)).locale(Locale(identifier: localeIdentifier)))
+    }
+
+    /// A date with time, e.g. „20. Dez. 2026, 10:15“.
+    /// - Parameter date: The moment.
+    /// - Returns: The formatted text.
+    func dateTime(_ date: Date) -> String {
+        date.formatted(.dateTime.day().month(.abbreviated).year().hour().minute().locale(Locale(identifier: localeIdentifier)))
     }
 
     /// A date in the language's medium format.

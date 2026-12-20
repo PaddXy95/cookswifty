@@ -14,6 +14,8 @@ enum Entrypoint {
     /// - Throws: Errors from detecting the environment or creating the application, and any other error from
     ///   configuring or running the app (logged first).
     static func main() async throws {
+        // Vapor's default in production is `notice`, which hides every useful `info` line; `LOG_LEVEL` still wins.
+        if ProcessInfo.processInfo.environment["LOG_LEVEL"] == nil { setenv("LOG_LEVEL", "info", 0) }
         var env = try Environment.detect()
         try LoggingSystem.bootstrap(from: &env)
 

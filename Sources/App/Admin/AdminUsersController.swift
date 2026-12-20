@@ -1,4 +1,5 @@
 import Elementary
+import Fluent
 import Foundation
 import Vapor
 
@@ -22,18 +23,31 @@ struct AdminUsersController {
 
     func setAdmin(req: Request) async throws -> Response {
         let value = try req.content.decode(AdminForm.self).value == "true"
-        try await req.adminUsers.setAdmin(try userID(req), value, by: try req.currentUser)
+        let target = try userID(req)
+        try await req.adminUsers.setAdmin(target, value, by: try req.currentUser)
+        let targetName = try await name(req, target)
+        req.logger.notice("\(req.actorName) \(value ? "made" : "revoked admin for") \(targetName)\(value ? " an admin" : "")")
         return try await refreshed(req)
     }
 
     func forceLogout(req: Request) async throws -> Response {
-        try await req.adminUsers.forceLogout(try userID(req))
+        let target = try userID(req)
+        try await req.adminUsers.forceLogout(target)
+        let targetName = try await name(req, target)
+        req.logger.notice("\(req.actorName) signed out \(targetName) on all devices")
         return try await refreshed(req)
     }
 
     func delete(req: Request) async throws -> Response {
-        try await req.adminUsers.delete(try userID(req), by: try req.currentUser)
+        let target = try userID(req)
+        let targetName = try await name(req, target)
+        try await req.adminUsers.delete(target, by: try req.currentUser)
+        req.logger.notice("\(req.actorName) deleted the account of \(targetName)")
         return try await refreshed(req)
+    }
+
+    private func name(_ req: Request, _ id: UUID) async throws -> String {
+        try await User.find(id, on: req.db)?.displayName ?? id.uuidString
     }
 
     private func userID(_ req: Request) throws -> UUID {

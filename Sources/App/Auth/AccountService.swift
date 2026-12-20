@@ -10,6 +10,7 @@ struct AccountService {
     let adminSubjects: Set<String>
     /// Serializes find-or-create, so two first sign-ins cannot both become admin.
     let lock: AsyncLock
+    var logger = Logger(label: "cookswifty.accounts")
 
     /// Finds or creates the account of an identity and records the sign-in.
     /// - Parameters:
@@ -22,14 +23,19 @@ struct AccountService {
         let adminSubjects = self.adminSubjects
         let name = Self.displayName(for: identity)
         let isAdminSubject = adminSubjects.contains(identity.subject)
+        let logger = self.logger
         return try await lock.withLock {
             if let user = try await User.query(on: db).filter(\.$issuer == identity.issuer)
                 .filter(\.$subject == identity.subject).first() {
                 user.displayName = name
                 user.username = identity.preferredUsername
                 user.lastLoginAt = now
-                if isAdminSubject { user.isAdmin = true }
+                if isAdminSubject && !user.isAdmin {
+                    user.isAdmin = true
+                    logger.notice("Admin rights restored for \(name) (sub \(identity.subject)) through ADMIN_SUBJECTS")
+                }
                 try await user.save(on: db)
+                logger.info("Signed in: \(name)")
                 return user
             }
             let firstAccount = try await User.query(on: db).count() == 0
@@ -37,6 +43,7 @@ struct AccountService {
             let user = User(issuer: identity.issuer, subject: identity.subject, displayName: name,
                             username: identity.preferredUsername, isAdmin: isAdmin, lastLoginAt: now)
             try await user.create(on: db)
+            logger.info("New account: \(name) (sub \(identity.subject))\(isAdmin ? " – admin" : "")")
             return user
         }
     }
@@ -71,6 +78,6 @@ extension Application {
 extension Request {
     /// Account rules for this request.
     var accounts: AccountService {
-        AccountService(db: db, adminSubjects: application.appConfig.adminSubjects, lock: application.accountLock)
+        AccountService(db: db, adminSubjects: application.appConfig.adminSubjects, lock: application.accountLock, logger: logger)
     }
 }

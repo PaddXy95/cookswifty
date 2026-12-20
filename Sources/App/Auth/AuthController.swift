@@ -73,6 +73,7 @@ struct AuthController {
     }
 
     func logout(req: Request) async throws -> Response {
+        if let user = req.auth.get(User.self) { req.logger.info("Signed out: \(user.displayName)") }
         req.auth.logout(User.self)
         req.session.destroy()
         return req.redirect(to: "/login", redirectType: .normal)

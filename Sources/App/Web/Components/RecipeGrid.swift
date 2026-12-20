@@ -42,10 +42,8 @@ struct RecipeCard: HTML {
                 } else {
                     div(.class("card-placeholder")) { Icon(name: .bowl, size: 40) }
                 }
-                if let average = recipe.averageStars {
-                    span(.class("badge"), .custom(name: "aria-label", value: texts.starsLabel(texts.number(average, fractionDigits: 1), recipe.ratingCount))) {
-                        "★ \(texts.number(average, fractionDigits: 1))"
-                    }
+                if let stars = recipe.myStars {
+                    span(.class("badge"), .custom(name: "aria-label", value: texts.myStars(stars))) { "★ \(stars)" }
                 }
             }
             div(.class("card-body")) {

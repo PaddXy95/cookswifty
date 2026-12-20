@@ -61,6 +61,9 @@ struct CreateUser: AsyncMigration {
 }
 
 extension Request {
+    /// The signed-in user's display name for log lines ("unknown" without one).
+    var actorName: String { (try? currentUser.displayName) ?? "unknown" }
+
     /// The signed-in user; throws 401 on unprotected routes without one.
     var currentUser: User {
         get throws { try auth.require(User.self) }

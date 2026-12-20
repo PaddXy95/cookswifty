@@ -137,8 +137,11 @@ struct RecipeFormPage: HTML {
 
     private func minutesField(_ name: String, _ title: String, _ value: String?) -> some HTML {
         field(title) {
-            input(.type(.text), .name(name), .value(value ?? ""), .custom(name: "inputmode", value: "numeric"),
-                  .custom(name: "pattern", value: "[0-9]*"))
+            span(.class("unit-input")) {
+                input(.type(.text), .name(name), .value(value ?? ""), .custom(name: "inputmode", value: "numeric"),
+                      .custom(name: "pattern", value: "[0-9]*"))
+                span(.class("unit"), .custom(name: "aria-hidden", value: "true")) { texts.minutesUnit }
+            }
         }
     }
 }
