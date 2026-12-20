@@ -3,3 +3,16 @@
 All notable changes to CookSwifty are documented here. Versions follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
+
+## [0.1.0] – 2026-12-20
+
+### Added
+- Shared recipe collection with title, description, servings, times, source, ingredients and steps (with section
+  headings) and one image per recipe.
+- Stars (1–5) and a comment per person on every recipe; the list shows the average.
+- Search in titles and ingredients, sorting by newest, title or rating, and a random recipe.
+- Sign-in only through one OIDC provider; the first account (or `ADMIN_SUBJECTS`) is admin. Account page, user
+  administration with force sign-out, `check-config`.
+- German and English interface (`APP_LANGUAGE`), mobile-first layout in light and dark, installable as a home-screen
+  app, "keep screen on" on recipe pages.
+- Docker image, Compose file, CI and release workflow.

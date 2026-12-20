@@ -1,3 +1,36 @@
 # CookSwifty
 
-A dead simple, self-hosted recipe collection. Work in progress.
+A dead simple, self-hosted recipe collection. Recipes with an image, a rating and a comment per person – nothing more.
+
+- **One shared collection:** everybody who can sign in sees every recipe.
+- **Ratings per person:** stars (1–5) and a comment of your own on every recipe.
+- **Add recipes** by hand, from a web address (schema.org recipe data) or by importing a Mealie export.
+- **Search, sort and a random recipe** (🎲) when you cannot decide.
+- **Made for the kitchen:** mobile-first, light and dark, "keep screen on" while cooking, installable as a home-screen app.
+- **Sign-in only through your OIDC provider** (Pocket ID, Authentik, Keycloak, …) – no passwords in CookSwifty.
+- German or English interface (`APP_LANGUAGE`).
+
+## Quick start
+
+```bash
+curl -O https://raw.githubusercontent.com/PaddXy95/cookswifty/main/docker-compose.yml
+curl -o .env https://raw.githubusercontent.com/PaddXy95/cookswifty/main/.env.example
+# fill in .env (PUBLIC_URL, OIDC_*, TOKEN_KEY=$(openssl rand -base64 32))
+docker compose up -d
+```
+
+Register CookSwifty at your provider first: [Single sign-on](docs/sso.md). The first account that signs in becomes
+admin.
+
+## Documentation
+
+- [Installation](docs/installation.md)
+- [Configuration](docs/configuration.md)
+- [Single sign-on](docs/sso.md)
+- [Operations](docs/operations.md) (backup, logs)
+- [Releases](docs/releases.md)
+- [Development](docs/development.md)
+
+## License
+
+MIT, see [LICENSE](LICENSE).
