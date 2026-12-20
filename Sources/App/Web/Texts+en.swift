@@ -53,6 +53,27 @@ extension Texts {
         noResults: { "No recipes for “\($0)”." },
         noRating: "–",
         starsLabel: { average, count in "\(average) of 5 stars, \(count) \(count == 1 ? "rating" : "ratings")" },
-        noRatingLabel: "Not rated yet"
+        noRatingLabel: "Not rated yet",
+        servings: "Servings",
+        prepTime: "Prep",
+        cookTime: "Cook",
+        totalTime: "Total",
+        minutes: { total in let h = total / 60, m = total % 60; return h == 0 ? "\(m) min" : (m == 0 ? "\(h) h" : "\(h) h \(m) min") },
+        source: "Source",
+        ingredients: "Ingredients",
+        steps: "Method",
+        keepScreenOn: "Keep screen on",
+        edit: "Edit",
+        anotherOne: "Another one",
+        delete: "Delete",
+        confirmDelete: { "Really delete “\($0)”? This cannot be undone." },
+        ratingsTitle: "Ratings",
+        yourRating: "Your rating",
+        starsLegend: "Stars",
+        noStars: "none",
+        starCount: { "\($0) \($0 == 1 ? "star" : "stars")" },
+        comment: "Comment",
+        saveRating: "Save",
+        noOtherRatings: "No other ratings yet."
     )
 }

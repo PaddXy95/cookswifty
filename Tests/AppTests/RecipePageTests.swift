@@ -1,0 +1,209 @@
+@testable import App
+import Fluent
+import Foundation
+import OIDCKitTesting
+import Testing
+import Vapor
+import VaporTesting
+
+@Suite("RecipePage")
+struct RecipePageTests {
+    func fullRecipe(_ app: Application, by user: User) async throws -> Recipe {
+        let input = RecipeInput(title: "Apfelkuchen", description: "Der beste.", servings: "12 Stück", prepMinutes: 20,
+                                cookMinutes: 90, sourceURL: "https://www.example.org/kuchen",
+                                ingredients: [RecipeItem(text: "Teig", isHeading: true), RecipeItem(text: "200 g Mehl", isHeading: false),
+                                              RecipeItem(text: "Belag", isHeading: true), RecipeItem(text: "1 kg Äpfel", isHeading: false)],
+                                instructions: [RecipeItem(text: "Teig kneten.", isHeading: false), RecipeItem(text: "Ruhen lassen.", isHeading: false),
+                                               RecipeItem(text: "Belag", isHeading: true), RecipeItem(text: "Äpfel schälen.", isHeading: false)])
+        return try await RecipeService(db: app.db, texts: .de).create(input, by: user, imageFile: nil)
+    }
+
+    @Test func showsIngredientsHeadingsAndNumberedSteps() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            let headers = try await login(app, fake)
+            let user = try #require(try await User.query(on: app.db).first())
+            let recipe = try await fullRecipe(app, by: user)
+            let page = try await browserGet(app, "/recipes/\(try recipe.requireID())", headers: headers)
+            #expect(page.status == .ok)
+            #expect(page.body.contains("<h3>Teig</h3>"))
+            #expect(page.body.contains("<li>200 g Mehl</li>"))
+            #expect(page.body.contains(#"<ol start="3""#))
+            #expect(page.body.contains("12 Stück"))
+            #expect(page.body.contains(Texts.de.minutes(90)))
+            #expect(page.body.contains("Der beste."))
+        }
+    }
+
+    @Test func minutesFormat() {
+        #expect(Texts.de.minutes(45) == "45 Min.")
+        #expect(Texts.de.minutes(90) == "1 Std. 30 Min.")
+        #expect(Texts.de.minutes(120) == "2 Std.")
+        #expect(Texts.en.minutes(90) == "1 h 30 min")
+    }
+
+    @Test func sourceLinkIsSafe() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            let headers = try await login(app, fake)
+            let user = try #require(try await User.query(on: app.db).first())
+            let recipe = try await fullRecipe(app, by: user)
+            let page = try await browserGet(app, "/recipes/\(try recipe.requireID())", headers: headers)
+            #expect(page.body.contains(#"href="https://www.example.org/kuchen""#))
+            #expect(page.body.contains(#"rel="noopener noreferrer""#))
+            #expect(page.body.contains(">www.example.org<"))
+        }
+    }
+
+    @Test func wakeLockToggleHiddenByDefaultWithScript() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            let headers = try await login(app, fake)
+            let user = try #require(try await User.query(on: app.db).first())
+            let recipe = try await seedRecipe(app, title: "Brot", by: user)
+            let page = try await browserGet(app, "/recipes/\(try recipe.requireID())", headers: headers)
+            #expect(page.body.contains(#"<label id="wake-lock" class="checkbox" hidden>"#))
+            #expect(page.body.contains("/js/wakelock.js"))
+            #expect(page.body.contains(Texts.de.keepScreenOn))
+        }
+    }
+
+    @Test func ownRatingEditableOthersListed() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            let headers = try await login(app, fake, subject: "anna", name: "Anna")
+            let anna = try #require(try await User.query(on: app.db).filter(\.$subject == "anna").first())
+            let bea = try await createUser(app, subject: "bea", name: "Bea")
+            let recipe = try await seedRecipe(app, title: "Brot", by: anna)
+            let ratings = RatingService(db: app.db, texts: .de)
+            try await ratings.set(recipeID: recipe.requireID(), user: anna, stars: 4, comment: "Mein Kommentar")
+            try await ratings.set(recipeID: recipe.requireID(), user: bea, stars: 2, comment: "Zu trocken")
+            let page = try await browserGet(app, "/recipes/\(try recipe.requireID())", headers: headers)
+            #expect(page.body.contains(#"value="4" checked"#))
+            #expect(page.body.contains(">Mein Kommentar</textarea>"))
+            #expect(page.body.contains("Bea"))
+            #expect(page.body.contains("Zu trocken"))
+        }
+    }
+
+    @Test func ratingPostReturnsBlockForHTMX() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            let headers = try await login(app, fake)
+            let user = try #require(try await User.query(on: app.db).first())
+            let recipe = try await seedRecipe(app, title: "Brot", by: user)
+            let result = try await browserPost(app, "/recipes/\(try recipe.requireID())/rating", form: ["stars": "5", "comment": "Super"],
+                                               headers: headers.adding(["HX-Request": "true"]))
+            #expect(result.status == .ok)
+            #expect(result.body.contains(#"id="ratings""#))
+            #expect(!result.body.contains("<html"))
+            #expect(try await RecipeRating.query(on: app.db).first()?.stars == 5)
+        }
+    }
+
+    @Test func ratingWithoutHTMXRedirects() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            let headers = try await login(app, fake)
+            let user = try #require(try await User.query(on: app.db).first())
+            let recipe = try await seedRecipe(app, title: "Brot", by: user)
+            let result = try await browserPost(app, "/recipes/\(try recipe.requireID())/rating", form: ["stars": "", "comment": "Notiz"],
+                                               headers: headers)
+            #expect(result.status == .seeOther)
+            #expect(try await RecipeRating.query(on: app.db).first()?.comment == "Notiz")
+        }
+    }
+
+    @Test func ratingWithInvalidStarsIs422() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            let headers = try await login(app, fake)
+            let user = try #require(try await User.query(on: app.db).first())
+            let recipe = try await seedRecipe(app, title: "Brot", by: user)
+            for bad in ["0", "6", "abc"] {
+                let result = try await browserPost(app, "/recipes/\(try recipe.requireID())/rating", form: ["stars": bad],
+                                                   headers: headers.adding(["HX-Request": "true"]))
+                #expect(result.status == .unprocessableEntity)
+            }
+        }
+    }
+
+    @Test func deleteButtonOnlyForCreatorOrAdmin() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            let admin = try await login(app, fake, subject: "admin", name: "Admin")
+            let bea = try await login(app, fake, subject: "bea", name: "Bea")
+            let carl = try await login(app, fake, subject: "carl", name: "Carl")
+            let beaUser = try #require(try await User.query(on: app.db).filter(\.$subject == "bea").first())
+            let recipe = try await seedRecipe(app, title: "Brot", by: beaUser)
+            let path = "/recipes/\(try recipe.requireID())"
+            #expect(try await browserGet(app, path, headers: admin).body.contains("/delete"))
+            #expect(try await browserGet(app, path, headers: bea).body.contains("/delete"))
+            #expect(!(try await browserGet(app, path, headers: carl).body.contains("/delete")))
+        }
+    }
+
+    @Test func deleteRedirectsHomeAndRemovesImage() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            let headers = try await login(app, fake)
+            let user = try #require(try await User.query(on: app.db).first())
+            let image = try app.images.save(ImageBytes.jpeg, texts: .de)
+            let recipe = try await seedRecipe(app, title: "Brot", by: user, imageFile: image)
+            let result = try await browserPost(app, "/recipes/\(try recipe.requireID())/delete", form: [:], headers: headers)
+            #expect(result.status == .seeOther)
+            #expect(result.location == "/")
+            #expect(try await Recipe.query(on: app.db).count() == 0)
+            #expect(!FileManager.default.fileExists(atPath: try #require(app.images.url(image)).path))
+        }
+    }
+
+    @Test func htmxDeleteUsesHXRedirect() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            let headers = try await login(app, fake)
+            let user = try #require(try await User.query(on: app.db).first())
+            let recipe = try await seedRecipe(app, title: "Brot", by: user)
+            try await app.testing().test(.POST, "recipes/\(try recipe.requireID())/delete",
+                                         headers: headers.adding(["HX-Request": "true"])) { res async in
+                #expect(res.status == .ok)
+                #expect(res.headers.first(name: "HX-Redirect") == "/")
+            }
+        }
+    }
+
+    @Test func deleteByOtherUserIs403() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            _ = try await login(app, fake, subject: "admin")
+            let other = try await login(app, fake, subject: "other", name: "Other")
+            let admin = try #require(try await User.query(on: app.db).filter(\.$subject == "admin").first())
+            let recipe = try await seedRecipe(app, title: "Brot", by: admin)
+            let result = try await browserPost(app, "/recipes/\(try recipe.requireID())/delete", form: [:], headers: other)
+            #expect(result.status == .forbidden)
+            #expect(try await Recipe.query(on: app.db).count() == 1)
+        }
+    }
+
+    @Test func unknownRecipeIs404() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            let headers = try await login(app, fake)
+            #expect(try await browserGet(app, "/recipes/\(UUID())", headers: headers).status == .notFound)
+            #expect(try await browserGet(app, "/recipes/not-a-uuid", headers: headers).status == .notFound)
+        }
+    }
+
+    @Test func anotherOneOnlyWithMoreThanOneRecipe() async throws {
+        let fake = FakeOIDCProvider()
+        try await withTestApp(oidc: fake) { app in
+            let headers = try await login(app, fake)
+            let user = try #require(try await User.query(on: app.db).first())
+            let first = try await seedRecipe(app, title: "Brot", by: user)
+            let path = "/recipes/\(try first.requireID())"
+            #expect(!(try await browserGet(app, path, headers: headers).body.contains("/random?not=")))
+            try await seedRecipe(app, title: "Dal", by: user)
+            #expect(try await browserGet(app, path, headers: headers).body.contains("/random?not=\(try first.requireID())"))
+        }
+    }
+}

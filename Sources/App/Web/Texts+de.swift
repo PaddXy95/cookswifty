@@ -53,6 +53,27 @@ extension Texts {
         noResults: { "Keine Rezepte zu „\($0)“." },
         noRating: "–",
         starsLabel: { average, count in "\(average) von 5 Sternen, \(count) \(count == 1 ? "Bewertung" : "Bewertungen")" },
-        noRatingLabel: "Noch nicht bewertet"
+        noRatingLabel: "Noch nicht bewertet",
+        servings: "Portionen",
+        prepTime: "Vorbereitung",
+        cookTime: "Kochen/Backen",
+        totalTime: "Gesamt",
+        minutes: { total in let h = total / 60, m = total % 60; return h == 0 ? "\(m) Min." : (m == 0 ? "\(h) Std." : "\(h) Std. \(m) Min.") },
+        source: "Quelle",
+        ingredients: "Zutaten",
+        steps: "Zubereitung",
+        keepScreenOn: "Bildschirm anlassen",
+        edit: "Bearbeiten",
+        anotherOne: "Noch eins",
+        delete: "Löschen",
+        confirmDelete: { "„\($0)“ wirklich löschen? Das lässt sich nicht rückgängig machen." },
+        ratingsTitle: "Bewertungen",
+        yourRating: "Deine Bewertung",
+        starsLegend: "Sterne",
+        noStars: "keine",
+        starCount: { "\($0) \($0 == 1 ? "Stern" : "Sterne")" },
+        comment: "Kommentar",
+        saveRating: "Speichern",
+        noOtherRatings: "Noch keine anderen Bewertungen."
     )
 }

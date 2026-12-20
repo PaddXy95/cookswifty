@@ -74,6 +74,29 @@ struct Texts: Sendable {
     let starsLabel: @Sendable (String, Int) -> String
     let noRatingLabel: String
 
+    // MARK: Recipe page
+    let servings: String
+    let prepTime: String
+    let cookTime: String
+    let totalTime: String
+    let minutes: @Sendable (Int) -> String
+    let source: String
+    let ingredients: String
+    let steps: String
+    let keepScreenOn: String
+    let edit: String
+    let anotherOne: String
+    let delete: String
+    let confirmDelete: @Sendable (String) -> String
+    let ratingsTitle: String
+    let yourRating: String
+    let starsLegend: String
+    let noStars: String
+    let starCount: @Sendable (Int) -> String
+    let comment: String
+    let saveRating: String
+    let noOtherRatings: String
+
     /// The texts of a language.
     /// - Parameter language: The language.
     /// - Returns: `de` or `en`.
