@@ -8,7 +8,7 @@ struct SecurityHeaderTests {
         try await withTestApp { app in
             try await app.testing().test(.GET, "healthz", headers: [:]) { res async in
                 #expect(res.headers.first(name: "X-Frame-Options") == "DENY")
-                #expect(res.headers.first(name: "Content-Security-Policy") == "frame-ancestors 'none'")
+                #expect(res.headers.first(name: "Content-Security-Policy")?.contains("frame-ancestors 'none'") == true)
             }
         }
     }

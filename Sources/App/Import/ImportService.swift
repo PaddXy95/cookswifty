@@ -85,7 +85,7 @@ struct ImportService {
             try await importOne(recipe, single: batch.recipes.count == 1, by: user, users: byUsername, into: &summary)
             await progress(ImportProgress(done: index + 1, total: batch.recipes.count))
         }
-        logger.info("Import by \(user.displayName) from \(filename): \(summary.created.count) created, \(summary.skipped.count) skipped, \(summary.failed.count) failed")
+        logger.info("Import by \(user.displayName) from \(filename.logSafe): \(summary.created.count) created, \(summary.skipped.count) skipped, \(summary.failed.count) failed")
         return summary
     }
 
@@ -177,7 +177,7 @@ struct ImportService {
         }
         summary.created.append(.init(id: id, title: title))
         summary.notes += notes.map { ImportSummary.Note(title: title, note: $0) }
-        logger.debug("Imported recipe \(title)")
+        logger.debug("Imported recipe \(title.logSafe)")
     }
 }
 

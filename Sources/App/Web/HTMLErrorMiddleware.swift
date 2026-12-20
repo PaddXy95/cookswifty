@@ -17,9 +17,9 @@ struct HTMLErrorMiddleware: AsyncMiddleware {
             let texts = request.texts
             let (status, message) = Self.describe(error, texts: texts)
             if status.code >= 500 {
-                request.logger.error("\(request.method) \(request.url.path) → \(status.code): \(String(reflecting: error))")
+                request.logger.error("\(request.method) \(request.url.path.logSafe) → \(status.code): \(String(reflecting: error))")
             } else {
-                request.logger.debug("\(request.method) \(request.url.path) → \(status.code): \(message)")
+                request.logger.debug("\(request.method) \(request.url.path.logSafe) → \(status.code): \(message)")
             }
             if request.isHTMX {
                 return try await flashError(message, status: status).encodeResponse(for: request)

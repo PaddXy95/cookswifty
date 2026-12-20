@@ -8,6 +8,8 @@ struct AdminUsersService {
     let db: any Database
     let adminSubjects: Set<String>
     let texts: Texts
+    /// Serializes admin changes, so two admins removing each other cannot both pass the last-admin check.
+    var lock = AsyncLock()
 
     /// All accounts, admins first, then by name.
     func list() async throws -> [User] {
@@ -20,13 +22,16 @@ struct AdminUsersService {
     /// Grants or revokes admin rights.
     /// - Throws: 404, 409 for the own account, an `ADMIN_SUBJECTS` account or the last admin.
     func setAdmin(_ id: UUID, _ value: Bool, by actor: User) async throws {
-        let user = try await find(id)
-        if !value {
-            try checkNotSelf(user, actor)
-            try await checkRemovable(user)
+        let actorID = actor.id
+        try await lock.withLock {
+            let user = try await find(id)
+            if !value {
+                try checkNotSelf(user, actorID)
+                try await checkRemovable(user)
+            }
+            user.isAdmin = value
+            try await user.save(on: db)
         }
-        user.isAdmin = value
-        try await user.save(on: db)
     }
 
     /// Ends all sessions of an account.
@@ -38,11 +43,14 @@ struct AdminUsersService {
     /// Deletes an account with its sessions and ratings; its recipes stay without creator.
     /// - Throws: 404, 409 for the own account, an `ADMIN_SUBJECTS` account or the last admin.
     func delete(_ id: UUID, by actor: User) async throws {
-        let user = try await find(id)
-        try checkNotSelf(user, actor)
-        if user.isAdmin { try await checkRemovable(user) }
-        try await WebSession.deleteAll(for: id, on: db)
-        try await user.delete(on: db)
+        let actorID = actor.id
+        try await lock.withLock {
+            let user = try await find(id)
+            try checkNotSelf(user, actorID)
+            if user.isAdmin { try await checkRemovable(user) }
+            try await WebSession.deleteAll(for: id, on: db)
+            try await user.delete(on: db)
+        }
     }
 
     private func find(_ id: UUID) async throws -> User {
@@ -50,8 +58,8 @@ struct AdminUsersService {
         return user
     }
 
-    private func checkNotSelf(_ user: User, _ actor: User) throws {
-        if user.id == actor.id { throw Abort(.conflict, reason: texts.notYourself) }
+    private func checkNotSelf(_ user: User, _ actorID: UUID?) throws {
+        if user.id == actorID { throw Abort(.conflict, reason: texts.notYourself) }
     }
 
     private func checkRemovable(_ user: User) async throws {
@@ -65,6 +73,6 @@ struct AdminUsersService {
 extension Request {
     /// User administration for this request.
     var adminUsers: AdminUsersService {
-        AdminUsersService(db: db, adminSubjects: application.appConfig.adminSubjects, texts: texts)
+        AdminUsersService(db: db, adminSubjects: application.appConfig.adminSubjects, texts: texts, lock: application.accountLock)
     }
 }

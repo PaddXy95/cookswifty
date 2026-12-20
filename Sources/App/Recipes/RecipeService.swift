@@ -193,7 +193,9 @@ struct RecipeService {
             guard cleaned.allSatisfy({ $0.text.count <= maxItemLength }) else { throw fail(texts.itemTooLong) }
             return cleaned
         }
-        guard let title = clean(input.title) else { throw fail(texts.titleRequired) }
+        // A title is one line: control characters (line breaks, escapes) become spaces.
+        let oneLine = String(String.UnicodeScalarView(input.title.unicodeScalars.map { $0.properties.generalCategory == .control ? " " : $0 }))
+        guard let title = clean(oneLine) else { throw fail(texts.titleRequired) }
         guard title.count <= maxTitle else { throw fail(texts.titleTooLong) }
         var output = RecipeInput(title: title)
         output.description = clean(input.description)
