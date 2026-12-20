@@ -50,7 +50,8 @@ address import `address_invalid`, `address_not_allowed`, `page_unreachable`, `pa
 ## Import
 
 - **Web address:** `POST /api/v1/import/url` with `{"url": "…"}` returns a proposal (`recipe`, `pendingImage`,
-  `duplicate`, `notes`) and saves nothing. Let the person check it, then send it to `POST /api/v1/recipes`, with the
+  `duplicate`, `notes`) and saves nothing. One such import runs per person at a time (429 `too_many_requests`
+  otherwise). Let the person check it, then send it to `POST /api/v1/recipes`, with the
   `pendingImage` as `pendingImage` (within an hour).
 - **File:** `POST /api/v1/import/file?filename=export.zip` with the file as body (at most 200 MB) answers 202 with a job;
   poll `GET /api/v1/import/jobs/{id}` until `status` is `finished` (with `summary`) or `failed` (with `message`). One

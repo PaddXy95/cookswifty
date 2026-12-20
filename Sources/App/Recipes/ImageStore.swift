@@ -33,6 +33,11 @@ struct ImageStore: Sendable {
 
     /// Creates the store; the folder is created when missing.
     /// - Parameter directory: The images folder.
+    /// At most this many pending images (URL imports not saved yet) …
+    var maxPendingFiles = 200
+    /// … and this many bytes of them, so URL imports cannot fill the disk.
+    var maxPendingBytes = 500 * 1_024 * 1_024
+
     init(directory: URL) {
         self.directory = directory
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -78,8 +83,14 @@ struct ImageStore: Sendable {
     ///   - texts: For the error messages.
     /// - Returns: The new file name.
     /// - Throws: 413, 422, file errors.
+    /// - Throws: also 507 when the pending images reach `maxPendingFiles` or `maxPendingBytes`.
     func saveTemporary(_ data: Data, texts: Texts) throws -> String {
         try FileManager.default.createDirectory(at: pendingDirectory, withIntermediateDirectories: true)
+        let files = (try? FileManager.default.contentsOfDirectory(at: pendingDirectory, includingPropertiesForKeys: [.fileSizeKey])) ?? []
+        let bytes = files.reduce(0) { $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) }
+        guard files.count < maxPendingFiles, bytes + data.count <= maxPendingBytes else {
+            throw Abort(.insufficientStorage, reason: texts.noteImageMissing)
+        }
         return try write(data, to: pendingDirectory, texts: texts)
     }
 

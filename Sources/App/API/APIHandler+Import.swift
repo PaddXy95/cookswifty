@@ -14,7 +14,8 @@ extension APIHandler {
         do {
             proposal = try await req.importer.proposal(for: body.url, by: user)
         } catch let error as ProposalError {
-            throw APIError(status: .unprocessableEntity, code: error.code, message: error.message(req.texts))
+            throw APIError(status: error == .busy ? .tooManyRequests : .unprocessableEntity, code: error.code,
+                           message: error.message(req.texts))
         }
         let recipe = proposal.input
         let output = Components.Schemas.ImportProposal(
@@ -53,7 +54,7 @@ extension APIHandler {
             throw error
         }
         guard data.count > 0 else { throw APIError.invalidInput(req.texts.fileMissing) }
-        guard let id = try await req.importer.startJob(data, filename: input.query.filename, by: user, jobs: jobs) else {
+        guard let id = try await req.backgroundImporter.startJob(data, filename: input.query.filename, by: user, jobs: jobs) else {
             throw APIError(status: .tooManyRequests, code: "too_many_requests", message: req.texts.importAlreadyRunning)
         }
         guard let job = await jobs.job(id, userID: userID, now: .now) else { throw APIError.notFound(req.texts) }

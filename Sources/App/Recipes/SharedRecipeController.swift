@@ -25,7 +25,7 @@ struct SharedRecipeController {
               let type = ImageKind.mediaType(forExtension: url.pathExtension) else { throw Abort(.notFound) }
         var headers = HTTPHeaders()
         headers.contentType = type
-        headers.replaceOrAdd(name: .cacheControl, value: "public, max-age=3600")
+        headers.replaceOrAdd(name: .cacheControl, value: "private, max-age=3600")
         headers.replaceOrAdd(name: "X-Robots-Tag", value: "noindex")
         return Response(status: .ok, headers: headers, body: .init(data: data))
     }

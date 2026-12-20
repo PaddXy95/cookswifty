@@ -19,12 +19,16 @@ struct FrameDenyMiddleware: AsyncMiddleware {
     func respond(to request: Request, chainingTo next: any AsyncResponder) async throws -> Response {
         let response = try await next.respond(to: request)
         response.headers.replaceOrAdd(name: "X-Frame-Options", value: "DENY")
-        response.headers.replaceOrAdd(name: "Content-Security-Policy", value: Self.contentSecurityPolicy)
+        // The consent page's form leads to the app's own address scheme; browsers check form-action on that redirect.
+        let policy = request.url.path == "/api/authorize"
+            ? Self.contentSecurityPolicy.replacingOccurrences(of: "form-action 'self'", with: "form-action 'self' \(APIAuthorizeController.redirectScheme)")
+            : Self.contentSecurityPolicy
+        response.headers.replaceOrAdd(name: "Content-Security-Policy", value: policy)
         response.headers.replaceOrAdd(name: "X-Content-Type-Options", value: "nosniff")
         response.headers.replaceOrAdd(name: "Referrer-Policy", value: "same-origin")
         // Pages may show personal data: not kept in caches or the back/forward cache after sign-out.
-        if response.headers.contentType?.type == "text", response.headers.contentType?.subType == "html",
-           response.headers.first(name: .cacheControl) == nil {
+        let isHTML = response.headers.contentType?.type == "text" && response.headers.contentType?.subType == "html"
+        if (isHTML || request.isAPIRequest), response.headers.first(name: .cacheControl) == nil {
             response.headers.replaceOrAdd(name: .cacheControl, value: "no-store")
         }
         return response

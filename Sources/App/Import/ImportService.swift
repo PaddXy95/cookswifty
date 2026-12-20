@@ -54,6 +54,8 @@ struct ImportService {
     let images: ImageStore
     let fetcher: SafeFetcher
     let logger: Logger
+    /// One web-address import per person and a few in all (nil in tests that do not need it).
+    var proposalGate: ImportUploadGate? = nil
 
     /// Imports every recipe of a file.
     /// - Parameters:
@@ -111,9 +113,9 @@ struct ImportService {
             do {
                 let (_, response) = try await fetcher.fetch(url, maxBytes: ImageStore.maxBytes)
                 if ImageStore.kind(of: response.body) != nil { return response.body }
-                logger.warning("Import image from \(url.host ?? "?") is not JPEG, PNG or WebP")
+                logger.warning("Import image from \((url.host ?? "?").logSafe) is not JPEG, PNG or WebP")
             } catch {
-                logger.warning("Import image from \(url.host ?? "?") failed: \(String(describing: error))")
+                logger.warning("Import image from \((url.host ?? "?").logSafe) failed: \(String(describing: error))")
             }
         }
         return nil
@@ -203,6 +205,13 @@ extension ImportService {
 extension Request {
     /// Import rules for this request.
     var importer: ImportService {
-        ImportService(db: db, texts: texts, images: application.images, fetcher: application.fetcher, logger: logger)
+        ImportService(db: db, texts: texts, images: application.images, fetcher: application.fetcher, logger: logger,
+                      proposalGate: application.proposalGate)
+    }
+
+    /// Import rules for work that outlives the request (background jobs): application database and logger.
+    var backgroundImporter: ImportService {
+        ImportService(db: application.db, texts: texts, images: application.images, fetcher: application.fetcher,
+                      logger: application.logger)
     }
 }
