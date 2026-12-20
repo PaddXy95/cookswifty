@@ -1,0 +1,145 @@
+{
+ "id": "0b2f7c1e-1111-4a5b-9c3d-000000000001",
+ "user_id": "0b2f7c1e-1111-4a5b-9c3d-0000000000aa",
+ "group_id": "0b2f7c1e-1111-4a5b-9c3d-0000000000bb",
+ "name": "Käsespätzle",
+ "slug": "kasespatzle",
+ "description": "Wie bei Oma.",
+ "image": "Xy12",
+ "recipe_servings": 4.0,
+ "recipe_yield_quantity": 0.0,
+ "recipe_yield": "4 Portionen",
+ "total_time": "1 Stunde",
+ "prep_time": "20 Minuten",
+ "perform_time": "40 Minuten",
+ "total_time_seconds": 3600,
+ "prep_time_seconds": 1200,
+ "perform_time_seconds": 2400,
+ "recipe_category": [
+  {
+   "id": "c1",
+   "name": "Hauptgericht",
+   "slug": "hauptgericht"
+  }
+ ],
+ "tags": [
+  {
+   "id": "t1",
+   "name": "vegetarisch",
+   "slug": "vegetarisch"
+  }
+ ],
+ "rating": 4.4,
+ "date_added": "2025-03-01",
+ "created_at": "2025-03-01T18:30:00",
+ "recipe_ingredient": [
+  {
+   "quantity": null,
+   "unit": null,
+   "food": null,
+   "note": "",
+   "display": "",
+   "title": "Teig",
+   "original_text": null,
+   "reference_id": "r1"
+  },
+  {
+   "quantity": 400.0,
+   "unit": {
+    "id": "u1",
+    "name": "g"
+   },
+   "food": {
+    "id": "f1",
+    "name": "Mehl"
+   },
+   "note": "",
+   "display": "400 g Mehl",
+   "title": null,
+   "original_text": null,
+   "reference_id": "r2"
+  },
+  {
+   "quantity": 4.0,
+   "unit": null,
+   "food": {
+    "id": "f2",
+    "name": "Eier"
+   },
+   "note": "",
+   "display": "",
+   "title": null,
+   "original_text": "4 Eier",
+   "reference_id": "r3"
+  },
+  {
+   "quantity": 200.0,
+   "unit": {
+    "id": "u1",
+    "name": "g"
+   },
+   "food": {
+    "id": "f3",
+    "name": "Bergkäse"
+   },
+   "note": "gerieben",
+   "display": "",
+   "title": "Käse",
+   "original_text": null,
+   "reference_id": "r4"
+  }
+ ],
+ "recipe_instructions": [
+  {
+   "id": "s1",
+   "title": "",
+   "summary": "",
+   "text": "Teig schlagen, bis er Blasen wirft.",
+   "ingredient_references": []
+  },
+  {
+   "id": "s2",
+   "title": "Fertigstellen",
+   "summary": "",
+   "text": "Spätzle schaben und mit Käse schichten.",
+   "ingredient_references": []
+  }
+ ],
+ "notes": [
+  {
+   "title": "Tipp",
+   "text": "Mit Röstzwiebeln servieren."
+  }
+ ],
+ "comments": [
+  {
+   "id": "k1",
+   "recipe_id": "0b2f",
+   "text": "Super lecker!",
+   "created_at": "2025-04-02T19:00:00",
+   "updated_at": "2025-04-02T19:00:00",
+   "user_id": "u-anna",
+   "user": {
+    "id": "u-anna",
+    "username": "Anna",
+    "admin": false,
+    "full_name": "Anna A."
+   }
+  },
+  {
+   "id": "k2",
+   "recipe_id": "0b2f",
+   "text": "Mehr Käse!",
+   "created_at": "2025-05-10T12:00:00",
+   "updated_at": "2025-05-10T12:00:00",
+   "user_id": "u-x",
+   "user": {
+    "id": "u-x",
+    "username": "unbekannt",
+    "admin": false,
+    "full_name": "X"
+   }
+  }
+ ],
+ "org_url": "https://test.example/spaetzle"
+}
