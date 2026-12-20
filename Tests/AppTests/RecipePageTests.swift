@@ -51,7 +51,7 @@ struct RecipePageTests {
             let recipe = try await fullRecipe(app, by: user)
             let page = try await browserGet(app, "/recipes/\(try recipe.requireID())", headers: headers)
             #expect(page.body.contains(#"href="https://www.example.org/kuchen""#))
-            #expect(page.body.contains(#"rel="noopener noreferrer""#))
+            #expect(page.body.contains(#"href="https://www.example.org/kuchen" target="_blank" rel="noopener noreferrer""#))
             #expect(page.body.contains(">www.example.org<"))
         }
     }
