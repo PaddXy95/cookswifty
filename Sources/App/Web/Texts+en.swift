@@ -27,6 +27,16 @@ extension Texts {
         loginExpired: "The sign-in has expired or was already used.",
         loginAgain: "Sign in again",
         providerUnreachable: { "\($0) is not reachable right now. Please try again later." },
-        providerMisconfigured: { "The sign-in settings do not match \($0). The server log names the reason." }
+        providerMisconfigured: { "The sign-in settings do not match \($0). The server log names the reason." },
+        titleRequired: "Please enter a title.",
+        titleTooLong: "The title can have at most 200 characters.",
+        descriptionTooLong: "The description can have at most 5,000 characters.",
+        servingsTooLong: "The servings can have at most 100 characters.",
+        sourceInvalid: "The source must be an http or https address of at most 2,000 characters.",
+        minutesInvalid: "Times must be between 0 and 10,080 minutes.",
+        tooManyItems: "At most 500 ingredients or steps.",
+        itemTooLong: "An ingredient or step can have at most 1,000 characters.",
+        starsInvalid: "Please choose 1 to 5 stars.",
+        commentTooLong: "The comment can have at most 5,000 characters."
     )
 }

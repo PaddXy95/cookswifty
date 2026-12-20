@@ -42,6 +42,18 @@ struct Texts: Sendable {
     let providerUnreachable: @Sendable (String) -> String
     let providerMisconfigured: @Sendable (String) -> String
 
+    // MARK: Recipe validation
+    let titleRequired: String
+    let titleTooLong: String
+    let descriptionTooLong: String
+    let servingsTooLong: String
+    let sourceInvalid: String
+    let minutesInvalid: String
+    let tooManyItems: String
+    let itemTooLong: String
+    let starsInvalid: String
+    let commentTooLong: String
+
     /// The texts of a language.
     /// - Parameter language: The language.
     /// - Returns: `de` or `en`.

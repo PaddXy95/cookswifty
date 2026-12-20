@@ -49,6 +49,7 @@ func configure(_ app: Application, config: AppConfig, oidcProvider: (any OIDCPro
     // Append new migrations at the end; never reorder or edit released ones.
     app.migrations.add(CreateUser())
     app.migrations.add(CreateWebSession())
+    app.migrations.add(CreateRecipes())
 
     app.asyncCommands.use(CheckConfigCommand(), as: "check-config")
     _ = app.oidcUsedStates

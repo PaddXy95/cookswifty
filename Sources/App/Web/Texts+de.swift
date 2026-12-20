@@ -27,6 +27,16 @@ extension Texts {
         loginExpired: "Die Anmeldung ist abgelaufen oder wurde schon benutzt.",
         loginAgain: "Erneut anmelden",
         providerUnreachable: { "\($0) ist gerade nicht erreichbar. Bitte später erneut versuchen." },
-        providerMisconfigured: { "Die Anmeldeeinstellungen passen nicht zu \($0). Der Grund steht im Server-Log." }
+        providerMisconfigured: { "Die Anmeldeeinstellungen passen nicht zu \($0). Der Grund steht im Server-Log." },
+        titleRequired: "Bitte einen Titel angeben.",
+        titleTooLong: "Der Titel darf höchstens 200 Zeichen haben.",
+        descriptionTooLong: "Die Beschreibung darf höchstens 5.000 Zeichen haben.",
+        servingsTooLong: "Die Portionsangabe darf höchstens 100 Zeichen haben.",
+        sourceInvalid: "Die Quelle muss eine http- oder https-Adresse mit höchstens 2.000 Zeichen sein.",
+        minutesInvalid: "Zeiten müssen zwischen 0 und 10.080 Minuten liegen.",
+        tooManyItems: "Höchstens 500 Zutaten bzw. Schritte.",
+        itemTooLong: "Eine Zutat oder ein Schritt darf höchstens 1.000 Zeichen haben.",
+        starsInvalid: "Bitte 1 bis 5 Sterne wählen.",
+        commentTooLong: "Der Kommentar darf höchstens 5.000 Zeichen haben."
     )
 }
