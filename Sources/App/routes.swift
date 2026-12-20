@@ -1,3 +1,4 @@
+import Fluent
 import Vapor
 
 /// Registers all routes.
@@ -6,4 +7,9 @@ import Vapor
 func routes(_ app: Application) throws {
     app.get("healthz") { _ in "ok" }
     app.get("version") { _ in AppVersion.current }
+}
+
+extension Application {
+    /// Routes that need a signed-in user; others are sent to `/login`.
+    var protected: any RoutesBuilder { grouped(User.sessionAuthenticator(), AuthRedirectMiddleware()) }
 }

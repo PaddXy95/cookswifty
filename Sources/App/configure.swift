@@ -29,6 +29,13 @@ func configure(_ app: Application, config: AppConfig, oidcProvider: (any OIDCPro
     app.middleware.use(FileMiddleware(publicDirectory: app.directory.publicDirectory))
     AssetVersion.configure(publicDirectory: app.directory.publicDirectory, logger: app.logger)
     app.middleware.use(OriginCheckMiddleware(allowedOrigin: config.publicOrigin))
+    app.sessions.use { _ in HashedSessionDriver() }
+    app.sessions.configuration = .init(cookieName: "cookswifty_session") { id in
+        .init(string: id.string, expires: Date(timeIntervalSinceNow: WebSession.idleLifetime), maxAge: Int(WebSession.idleLifetime),
+              isSecure: config.sessionCookieSecure, isHTTPOnly: true, sameSite: .lax)
+    }
+    app.middleware.use(app.sessions.middleware)
+    _ = app.accountLock
 
     app.http.server.configuration.hostname = config.host
     app.http.server.configuration.port = config.port
@@ -40,7 +47,46 @@ func configure(_ app: Application, config: AppConfig, oidcProvider: (any OIDCPro
     }
 
     // Append new migrations at the end; never reorder or edit released ones.
+    app.migrations.add(CreateUser())
+    app.migrations.add(CreateWebSession())
 
     try routes(app)
     try await app.autoMigrate()
+
+    if app.environment != .testing && servesHTTP(arguments: CommandLine.arguments) {
+        startSessionCleanup(app)
+    }
+}
+
+/// Whether the process runs `serve` (Vapor's default command when none is given).
+/// - Parameter arguments: The process arguments.
+/// - Returns: `true` for `serve` or no command.
+func servesHTTP(arguments: [String]) -> Bool {
+    guard let command = arguments.dropFirst().first else { return true }
+    return command == "serve" || command.hasPrefix("-")
+}
+
+/// Deletes idle sessions now and every 24 hours while the server runs.
+/// - Parameter app: The application.
+func startSessionCleanup(_ app: Application) {
+    let db = app.db
+    let logger = app.logger
+    let task = Task {
+        while !Task.isCancelled {
+            do {
+                let removed = try await WebSession.deleteIdle(on: db)
+                if removed > 0 { logger.info("Removed \(removed) idle sessions") }
+            } catch {
+                logger.warning("Session cleanup failed: \(error)")
+            }
+            try? await Task.sleep(for: .seconds(86_400))
+        }
+    }
+    app.lifecycle.use(TaskCancellation(task: task))
+}
+
+/// Cancels a background task on shutdown.
+struct TaskCancellation: LifecycleHandler {
+    let task: Task<Void, Never>
+    func shutdown(_ application: Application) { task.cancel() }
 }
