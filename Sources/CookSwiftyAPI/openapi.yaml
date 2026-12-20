@@ -141,6 +141,24 @@ paths:
               schema: { $ref: "#/components/schemas/RecipePage" }
         default:
           $ref: "#/components/responses/Error"
+    post:
+      operationId: createRecipe
+      tags: [Recipes]
+      summary: Create a recipe (an image from an import proposal comes along as `pendingImage`)
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecipeInput" }
+      responses:
+        "201":
+          description: The new recipe
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Recipe" }
+        default:
+          $ref: "#/components/responses/Error"
   /v1/recipes/random:
     get:
       operationId: getRandomRecipe
@@ -175,6 +193,38 @@ paths:
               schema: { $ref: "#/components/schemas/Recipe" }
         default:
           $ref: "#/components/responses/Error"
+    put:
+      operationId: updateRecipe
+      tags: [Recipes]
+      summary: Change a recipe (everyone may edit; the image stays)
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/RecipeID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecipeInput" }
+      responses:
+        "200":
+          description: The changed recipe
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Recipe" }
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteRecipe
+      tags: [Recipes]
+      summary: Delete a recipe (creator or admin)
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/RecipeID"
+      responses:
+        "204":
+          description: Deleted
+        default:
+          $ref: "#/components/responses/Error"
   /v1/recipes/{id}/image:
     get:
       operationId: getRecipeImage
@@ -196,6 +246,94 @@ paths:
               schema: { type: string, contentEncoding: binary }
             image/webp:
               schema: { type: string, contentEncoding: binary }
+        default:
+          $ref: "#/components/responses/Error"
+    put:
+      operationId: putRecipeImage
+      tags: [Recipes]
+      summary: Upload or replace the image (JPEG, PNG or WebP, at most 10 MB, checked by its first bytes)
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/RecipeID"
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, contentEncoding: binary }
+      responses:
+        "204":
+          description: Stored
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteRecipeImage
+      tags: [Recipes]
+      summary: Remove the image
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/RecipeID"
+      responses:
+        "204":
+          description: Removed
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/recipes/{id}/rating:
+    put:
+      operationId: setRating
+      tags: [Recipes]
+      summary: Set the own stars (1 to 5) or remove them (no `stars`)
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/RecipeID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Rating" }
+      responses:
+        "200":
+          description: The own rating
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Rating" }
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/recipes/{id}/comments:
+    post:
+      operationId: addComment
+      tags: [Recipes]
+      summary: Write a comment
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/RecipeID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CommentInput" }
+      responses:
+        "201":
+          description: The comment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Comment" }
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/recipes/{id}/comments/{commentID}:
+    delete:
+      operationId: deleteComment
+      tags: [Recipes]
+      summary: Delete a comment (author or admin)
+      security: [{ bearer: [] }]
+      parameters:
+        - $ref: "#/components/parameters/RecipeID"
+        - name: commentID
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204":
+          description: Deleted
         default:
           $ref: "#/components/responses/Error"
 components:
@@ -387,3 +525,34 @@ components:
         canDelete:
           type: boolean
           description: Whether the caller may delete the recipe (creator or admin).
+    RecipeInput:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string }
+        description: { type: string }
+        servings: { type: string }
+        prepMinutes: { type: integer }
+        cookMinutes: { type: integer }
+        totalMinutes: { type: integer }
+        source:
+          type: string
+          description: A web address or plain text.
+        ingredients:
+          type: array
+          items: { $ref: "#/components/schemas/Item" }
+        instructions:
+          type: array
+          items: { $ref: "#/components/schemas/Item" }
+        pendingImage:
+          type: string
+          description: Only when creating; the `pendingImage` of an import proposal.
+    Rating:
+      type: object
+      properties:
+        stars: { type: integer, minimum: 1, maximum: 5 }
+    CommentInput:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string }
