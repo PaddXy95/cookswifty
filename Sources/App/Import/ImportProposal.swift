@@ -29,7 +29,10 @@ extension ImportService {
     func proposal(for address: String, by user: User) async throws -> ImportProposal {
         guard let gate = proposalGate else { return try await loadProposal(for: address, by: user) }
         let userID = try user.requireID()
-        guard await gate.enter(userID) else { throw ProposalError.busy }
+        guard await gate.enter(userID) else {
+            logger.warning("URL import by \(user.displayName) refused: another one is still running")
+            throw ProposalError.busy
+        }
         do {
             let proposal = try await loadProposal(for: address, by: user)
             await gate.leave(userID)
@@ -43,7 +46,11 @@ extension ImportService {
     private func loadProposal(for address: String, by user: User) async throws -> ImportProposal {
         let raw = address.trimmingCharacters(in: .whitespacesAndNewlines)
         let normalized = raw.contains("://") || raw.isEmpty ? raw : "https://\(raw)"
-        guard let url = URL(string: normalized), let host = url.host, !host.isEmpty else { throw ProposalError.addressInvalid }
+        guard let url = URL(string: normalized), let host = url.host, !host.isEmpty else {
+            logger.warning("URL import by \(user.displayName) failed: \(ProposalError.addressInvalid)")
+            throw ProposalError.addressInvalid
+        }
+        logger.info("URL import by \(user.displayName): loading \(host.logSafe)")
         let page: (finalURL: URL, response: FetchResponse)
         do {
             page = try await fetcher.fetch(url, maxBytes: 5 * 1_024 * 1_024)
@@ -64,7 +71,7 @@ extension ImportService {
         var proposal = ImportProposal(input: found.input, pendingImage: nil, duplicate: nil,
                                       notes: found.notes.filter { $0 == .timeUnreadable })
         if !found.imageURLs.isEmpty {
-            if let data = await fetchImage(found.imageURLs) { proposal.pendingImage = try? images.saveTemporary(data, texts: texts) }
+            if let data = await fetchImage(found.imageURLs) { proposal.pendingImage = store { try images.saveTemporary(data, texts: texts) } }
             if proposal.pendingImage == nil { proposal.notes.append(.imageMissing) }
         }
         proposal.duplicate = try await existing(sourceURL: found.input.sourceURL, title: found.input.title)
