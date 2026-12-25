@@ -21,6 +21,8 @@ services:
       APP_LANGUAGE: ${APP_LANGUAGE:-de}
       # Key for the sealed sign-in cookie – keep it separate from the data.
       TOKEN_KEY: ${TOKEN_KEY:?TOKEN_KEY is missing in .env (openssl rand -base64 32)}
+      # debug, info, notice, warning or error
+      LOG_LEVEL: ${LOG_LEVEL:-info}
       TZ: ${TZ:-Europe/Berlin}
     volumes:
       - cookswifty-data:/data

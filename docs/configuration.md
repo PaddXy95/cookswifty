@@ -20,7 +20,7 @@ message naming the variable.
 | `DATABASE_PATH` | `/data/cookswifty.sqlite` | SQLite database. |
 | `DATA_DIR` | folder of `DATABASE_PATH` | Images (`images/`) and the generated key. |
 | `HOST` / `PORT` | `0.0.0.0` / `8080` | Where the server listens (always `127.0.0.1` while the development login is on). |
-| `LOG_LEVEL` | `info` | `debug`, `info`, `notice`, `warning`, `error`. `info` logs starts, sign-ins, new accounts, admin actions and recipe changes; `debug` adds every request, ratings and comments. |
+| `LOG_LEVEL` | `info` | `debug`, `info`, `notice`, `warning`, `error`. `info` logs starts, sign-ins, new accounts, admin actions, recipe changes, every import (start, each recipe with its result, images, totals) and the automatic cleanups; `debug` adds every request, ratings and comments. An empty or unknown value counts as `info`. |
 | `DEV_LOGIN_SUBJECT` | – | Development only, see [Development](development.md). Only works with `--env development` and a `PUBLIC_URL` on localhost. |
 
 [Back to the README](../README.md)

@@ -32,6 +32,16 @@ enum ImportNote: Sendable, Equatable {
     /// The source was not an http(s) address and was left out.
     case sourceDropped(String)
 
+    /// The note for the log (English, safe).
+    var logText: String {
+        switch self {
+        case .timeUnreadable: "time unreadable"
+        case .imageMissing: "image missing"
+        case .commentWithoutAccount(let name): "comment without account (\(name.logSafe))"
+        case .sourceDropped(let source): "source left out (\(source.logSafe))"
+        }
+    }
+
     /// The note with its text cut for the summary.
     var shortened: ImportNote {
         switch self {
