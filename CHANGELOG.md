@@ -4,6 +4,8 @@ All notable changes to CookSwifty are documented here. Versions follow [Semantic
 
 ## [Unreleased]
 
+## [0.1.3] – 2026-12-25
+
 ### Changed
 - Automatic actions are logged: every import with its start, each recipe (created, skipped or failed, with the reason),
   loaded images and totals, and the daily and hourly cleanups. The start line names the log level.
