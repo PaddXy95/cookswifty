@@ -82,6 +82,8 @@ struct ImportService {
             }
             summary.failed.append(.init(title: failure.name, reason: reason))
         }
+        logger.info("Import by \(user.displayName) from \(filename.logSafe): \(batch.recipes.count) recipes found")
+        for failure in summary.failed { logger.warning("Import: failed \"\(failure.title.logSafe)\": \(failure.reason.logSafe)") }
         await progress(ImportProgress(done: 0, total: batch.recipes.count))
         for (index, recipe) in batch.recipes.enumerated() {
             try await importOne(recipe, single: batch.recipes.count == 1, by: user, users: byUsername, into: &summary)
@@ -112,13 +114,24 @@ struct ImportService {
         for url in urls.prefix(Self.maxImageAttempts) {
             do {
                 let (_, response) = try await fetcher.fetch(url, maxBytes: ImageStore.maxBytes)
-                if ImageStore.kind(of: response.body) != nil { return response.body }
+                if ImageStore.kind(of: response.body) != nil {
+                    logger.info("Import image from \((url.host ?? "?").logSafe) loaded (\(response.body.count / 1_024) KB)")
+                    return response.body
+                }
                 logger.warning("Import image from \((url.host ?? "?").logSafe) is not JPEG, PNG or WebP")
             } catch {
                 logger.warning("Import image from \((url.host ?? "?").logSafe) failed: \(String(describing: error))")
             }
         }
         return nil
+    }
+
+    /// Stores an image; a failure (quota, disk full) is logged, the recipe goes on without its image.
+    func store(_ save: () throws -> String) -> String? {
+        do { return try save() } catch {
+            logger.warning("Import image not stored: \(((error as? any AbortError)?.reason ?? String(describing: error)).logSafe)")
+            return nil
+        }
     }
 
     private func importOne(_ imported: ImportedRecipe, single: Bool, by user: User, users: [String: User],
@@ -131,18 +144,20 @@ struct ImportService {
             valid = try validated(&input, notes: &notes)
         } catch let error as any AbortError {
             summary.failed.append(.init(title: title, reason: error.reason))
+            logger.warning("Import: failed \"\(title.logSafe)\": \(error.reason.logSafe)")
             return
         }
         if try await existing(sourceURL: valid.sourceURL, title: valid.title) != nil {
             summary.skipped.append(ImportSummary.short(title))
+            logger.info("Import: skipped \"\(title.logSafe)\" (already exists)")
             return
         }
         var imageFile: String?
         if let source = imported.image {
-            imageFile = (try? source.load()).flatMap { try? images.save($0, texts: texts) }
+            imageFile = store { try images.save(try source.load(), texts: texts) }
             if imageFile == nil { notes.append(.imageMissing) }
         } else if !imported.imageURLs.isEmpty {
-            if single, let data = await fetchImage(imported.imageURLs) { imageFile = try? images.save(data, texts: texts) }
+            if single, let data = await fetchImage(imported.imageURLs) { imageFile = store { try images.save(data, texts: texts) } }
             if imageFile == nil { notes.append(.imageMissing) }
         } else if imported.expectsImage {
             notes.append(.imageMissing)
@@ -155,6 +170,7 @@ struct ImportService {
             if let imageFile { images.delete(imageFile) }
             if let abort = error as? any AbortError {
                 summary.failed.append(.init(title: title, reason: abort.reason))
+                logger.warning("Import: failed \"\(title.logSafe)\": \(abort.reason.logSafe)")
                 return
             }
             throw error
@@ -179,7 +195,8 @@ struct ImportService {
         }
         summary.created.append(.init(id: id, title: title))
         summary.notes += notes.map { ImportSummary.Note(title: title, note: $0) }
-        logger.debug("Imported recipe \(title.logSafe)")
+        let missing = notes.map(\.logText).joined(separator: ", ")
+        logger.info("Import: created \"\(title.logSafe)\"\(imageFile != nil ? " with image" : "")\(missing.isEmpty ? "" : " – \(missing)")")
     }
 }
 

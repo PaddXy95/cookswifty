@@ -66,7 +66,7 @@ func configure(_ app: Application, config: AppConfig, oidcProvider: (any OIDCPro
     try await app.autoMigrate()
 
     if app.environment != .testing && servesHTTP(arguments: CommandLine.arguments) {
-        app.logger.info("CookSwifty \(AppVersion.current.label) starting at \(config.publicURL.absoluteString) (language \(config.language.rawValue), sign-in \(config.oidc.displayName) at \(config.oidc.issuer), data in \(config.dataDirectory))")
+        app.logger.info("CookSwifty \(AppVersion.current.label) starting at \(config.publicURL.absoluteString) (language \(config.language.rawValue), sign-in \(config.oidc.displayName) at \(config.oidc.issuer), data in \(config.dataDirectory), log level \(app.logger.logLevel))")
         if !config.adminSubjects.isEmpty {
             app.logger.info("ADMIN_SUBJECTS: \(config.adminSubjects.count) subject(s) are always admins")
         }
@@ -90,18 +90,22 @@ func startSessionCleanup(_ app: Application) {
     let logger = app.logger
     let task = Task {
         while !Task.isCancelled {
-            do {
-                let removed = try await WebSession.deleteIdle(on: db)
-                if removed > 0 { logger.info("Removed \(removed) idle sessions") }
-                let tokens = try await APITokenService(db: db, texts: .en).deleteExpired()
-                if tokens > 0 { logger.info("Removed \(tokens) expired device tokens") }
-            } catch {
-                logger.warning("Session cleanup failed: \(error)")
-            }
+            await runDailyCleanup(db: db, logger: logger)
             try? await Task.sleep(for: .seconds(86_400))
         }
     }
     app.lifecycle.use(TaskCancellation(task: task))
+}
+
+/// One daily cleanup; it always logs its result, so the log shows that it ran.
+func runDailyCleanup(db: any Database, logger: Logger) async {
+    do {
+        let sessions = try await WebSession.deleteIdle(on: db)
+        let tokens = try await APITokenService(db: db, texts: .en).deleteExpired()
+        logger.info("Daily cleanup: removed \(sessions) idle sessions and \(tokens) expired device tokens")
+    } catch {
+        logger.warning("Daily cleanup failed: \(error)")
+    }
 }
 
 /// Deletes pending URL-import images older than an hour, now and every hour while the server runs.
@@ -111,12 +115,17 @@ func startPendingImageCleanup(_ app: Application) {
     let logger = app.logger
     let task = Task {
         while !Task.isCancelled {
-            let removed = images.deleteTemporary(olderThan: 3_600, now: .now)
-            if removed > 0 { logger.debug("Removed \(removed) pending images") }
+            runPendingImageCleanup(images: images, now: .now, logger: logger)
             try? await Task.sleep(for: .seconds(3_600))
         }
     }
     app.lifecycle.use(TaskCancellation(task: task))
+}
+
+/// One hourly image cleanup; logs only when it removed something.
+func runPendingImageCleanup(images: ImageStore, now: Date, logger: Logger) {
+    let removed = images.deleteTemporary(olderThan: 3_600, now: now)
+    if removed > 0 { logger.info("Image cleanup: removed \(removed) unused import image\(removed == 1 ? "" : "s")") }
 }
 
 /// Cancels a background task on shutdown.
